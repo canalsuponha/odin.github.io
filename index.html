@@ -776,7 +776,7 @@ function pChaves() {
     };
     m.append(el("p", {class: "ajuda", style: "margin:0 0 12px"}, "Tudo é opcional e fica só neste aparelho."), todas, el("p", {class: "rotulo"}, "IAs grátis"),
       ...linha("groq", "Groq (rápida, não treina com você)", "https://console.groq.com/keys"), ...linha("open", "OpenRouter (só modelos grátis)", "https://openrouter.ai/settings/keys"), ...linha("gemini", "Gemini", "https://aistudio.google.com/apikey"), ...linha("tavily", "Tavily (pesquisa na internet toda)", "https://app.tavily.com"),
-      el("p", {class: "rotulo"}, "Cérebro no GitHub"), ...linha("hub", "Chave do GitHub", "https://github.com/settings/personal-access-tokens/new"),
+      el("p", {class: "rotulo"}, "Cérebro no GitHub"), ...linha("hub", "Chave do GitHub", "https://github.com/settings/personal-access-tokens/new?name=Site+do+Odin&description=Sala+memoria+e+tarefas&target_name=canalsuponha&expires_in=365&contents=read&issues=write"),
       el("p", {class: "ajuda"}, "Ao criar, escolha só o repositório Odin, com permissão de Issues (leitura e escrita) e Contents (leitura)."), ...linha("repo", "Repositório", "", "canalsuponha/Odin"), testar, estadoChaves,
       el("button", {type: "button", class: "largo contorno perigo", onclick: async () => { if (!await perguntar("Apagar as chaves?", "Elas saem deste aparelho. As conversas ficam.", "Apagar", true)) return; for (const k in FORMAS) delete cfg[k]; guardar("cfg", cfg); await lerCerebro(); pChaves(); avisar("Chaves apagadas"); }}, "Apagar chaves deste aparelho"));
   });
