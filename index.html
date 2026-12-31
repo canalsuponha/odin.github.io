@@ -158,7 +158,7 @@ label.nome{display:block;font-size:14px;font-weight:600;margin:16px 0 6px}label.
 .de-claude{--marca:#F0A184;--marcaF:#33201A;--marcaB:#6B4032}.de-chatgpt{--marca:#DCEAFF;--marcaF:#14243F;--marcaB:#3B62A3}
 .fala.de-claude .quem,.fala.de-chatgpt .quem{color:var(--marca)}.fala.de-claude>.selo,.fala.de-chatgpt>.selo{background:var(--marcaF)}
 .fala.de-claude>.selo svg{filter:hue-rotate(118deg) saturate(1.1)}.fala.de-chatgpt>.selo svg{filter:hue-rotate(-52deg) saturate(.8) brightness(1.25)}
-.sup-acoes button.de-claude,.sup-acoes button.de-chatgpt,.largo.de-claude,.largo.de-chatgpt{background:var(--marcaF);border:1px solid var(--marcaB);color:var(--marca);font-weight:600}
+.sup-acoes a.de-chatgpt,.filme .mais a.de-chatgpt{background:var(--marcaF);border:1px solid var(--marcaB);color:var(--marca);font-weight:600}.sup-acoes button.de-claude,.sup-acoes button.de-chatgpt,.largo.de-claude,.largo.de-chatgpt{background:var(--marcaF);border:1px solid var(--marcaB);color:var(--marca);font-weight:600}
 .etiqueta{display:inline-block;background:var(--marcaF);color:var(--marca);border-radius:8px;padding:0 8px;font-size:13px;line-height:22px}
 .esperando{grid-column:1/-1;--marca:var(--rosto);--marcaF:#211632;--marcaB:var(--borda);background:var(--sup);border:1px solid var(--marcaB);border-radius:18px;padding:14px 16px;margin-top:12px}
 .esperando.de-claude{--marca:#F0A184;--marcaF:#33201A;--marcaB:#6B4032}.esperando.de-chatgpt{--marca:#DCEAFF;--marcaF:#14243F;--marcaB:#3B62A3}
@@ -779,17 +779,19 @@ async function buscarFilme(base, ficha, andou) {
   for (const [k, u] of filmes) { if (![...document.querySelectorAll("video")].some(v => v.src === u)) { URL.revokeObjectURL(u); filmes.delete(k); } }
   const url = URL.createObjectURL(new Blob(pedacos, {type: "video/mp4"})); filmes.set(base, url); return url;
 }
+/* o ChatGPT não abre dentro de outro site: o original abre em outra aba */
+const linkOriginal = u => typeof u === "string" && /^https:\/\/chatgpt\.com\/[^\s<>"]+$/.test(u) ? el("a", {class: "acao de-chatgpt", href: u, target: "_blank", rel: "noopener noreferrer"}, icone("ir"), "Abrir original no ChatGPT") : "";
 function telaVideo(alvo, base) {
   const caixa = el("div", {class: "filme"}, carga("Procurando o vídeo")); alvo.append(caixa);
   doRamo("suponha/videos", base + ".json", "json").then(ficha => {
-    const abrir = el("button", {type: "button", class: "largo cheio"}, icone("tocar"), `Assistir, ${tamanho(ficha.bytes)}`); caixa.replaceChildren(abrir);
+    const abrir = el("button", {type: "button", class: "largo cheio"}, icone("tocar"), `Assistir, ${tamanho(ficha.bytes)}`), original = () => el("div", {class: "mais"}, linkOriginal(ficha.original)); if (!ficha.partes?.length) return caixa.replaceChildren(original()); caixa.replaceChildren(abrir, original());
     abrir.onclick = async () => {
       const i = el("i"), dito = el("p", {class: "ajuda"}, "Carregando 0%"); caixa.replaceChildren(el("div", {class: "barra certa"}, i), dito);
       try {
         const url = await buscarFilme(base, ficha, f => { const x = Math.min(100, Math.round(f * 100)); i.style.width = x + "%"; dito.textContent = `Carregando ${x}%`; });
         const v = el("video", {controls: true, playsinline: true, loop: true, src: url}); v.onplay = () => { if (tocando && tocando !== v.parar) tocando(); tocando = v.parar; Som.parar(); }; v.parar = () => v.pause();
-        caixa.replaceChildren(v, el("div", {class: "mais"}, el("a", {href: url, download: (ficha.titulo || "video").replace(/[^\wÀ-ÿ ]/g, "").trim().slice(0, 60) + ".mp4"}, "Baixar vídeo"))); v.play().catch(() => {});
-      } catch (e) { caixa.replaceChildren(el("p", {class: "ajuda"}, "Não carreguei: " + e.message + "."), abrir); }
+        caixa.replaceChildren(v, el("div", {class: "mais"}, el("a", {href: url, download: (ficha.titulo || "video").replace(/[^\wÀ-ÿ ]/g, "").trim().slice(0, 60) + ".mp4"}, "Baixar cópia leve"), linkOriginal(ficha.original))); v.play().catch(() => {});
+      } catch (e) { caixa.replaceChildren(el("p", {class: "ajuda"}, "Não carreguei: " + e.message + "."), abrir, original()); }
     };
   }).catch(e => caixa.replaceChildren(el("p", {class: "ajuda"}, "Vídeo indisponível: " + e.message + ".")));
 }
@@ -857,6 +859,7 @@ function painelSup(f, m) {
   document.querySelector(`#conversa .esperando[data-espera="${m.tarefa}"]`)?.remove();
   if (m.autor) assinar(f, m.autor);
   const c = conversa(), p = c?.producoes?.find(v => v.n === m.tarefa);
+  if (!m.video && ["previa", "entregue"].includes(m.fase)) botoes.append(linkOriginal(/https:\/\/chatgpt\.com\/[^\s<>")]+/.exec(m.texto)?.[0]));
   if (m.som) tocador(f, m.som); if (m.video) telaVideo(f, m.video);
   if (p && comRoteiro(p) && m.fase === p.fase && m.fonte === p.fonte) {
     const narrar = el("button", {type:"button", class:"acao de-claude"}, icone("mic"), "Fazer o áudio");
