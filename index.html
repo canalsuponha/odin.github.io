@@ -781,10 +781,11 @@ async function buscarFilme(base, ficha, andou) {
 }
 /* o ChatGPT não abre dentro de outro site: o original abre em outra aba */
 const linkOriginal = u => typeof u === "string" && /^https:\/\/chatgpt\.com\/[^\s<>"]+$/.test(u) ? el("a", {class: "acao de-chatgpt", href: u, target: "_blank", rel: "noopener noreferrer"}, icone("ir"), "Abrir original no ChatGPT") : "";
-function telaVideo(alvo, base) {
+function telaVideo(alvo, base, texto = "") {
+  const reserva = /https:\/\/chatgpt\.com\/[^\s<>")]+/.exec(texto)?.[0];
   const caixa = el("div", {class: "filme"}, carga("Procurando o vídeo")); alvo.append(caixa);
   doRamo("suponha/videos", base + ".json", "json").then(ficha => {
-    const abrir = el("button", {type: "button", class: "largo cheio"}, icone("tocar"), `Assistir, ${tamanho(ficha.bytes)}`), original = () => el("div", {class: "mais"}, linkOriginal(ficha.original)); if (!ficha.partes?.length) return caixa.replaceChildren(original()); caixa.replaceChildren(abrir, original());
+    const abrir = el("button", {type: "button", class: "largo cheio"}, icone("tocar"), `Assistir, ${tamanho(ficha.bytes)}`), original = () => el("div", {class: "mais"}, linkOriginal(ficha.original)); if (!ficha.partes?.length) return caixa.replaceChildren(el("p", {class: "ajuda", style: "margin-bottom:10px"}, ficha.segundos > 180 ? "Vídeo longo abre direto no ChatGPT." : "Chegou uma prévia mais nova. Esta abre no ChatGPT."), original()); caixa.replaceChildren(abrir, original());
     abrir.onclick = async () => {
       const i = el("i"), dito = el("p", {class: "ajuda"}, "Carregando 0%"); caixa.replaceChildren(el("div", {class: "barra certa"}, i), dito);
       try {
@@ -793,7 +794,7 @@ function telaVideo(alvo, base) {
         caixa.replaceChildren(v, el("div", {class: "mais"}, el("a", {href: url, download: (ficha.titulo || "video").replace(/[^\wÀ-ÿ ]/g, "").trim().slice(0, 60) + ".mp4"}, "Baixar cópia leve"), linkOriginal(ficha.original))); v.play().catch(() => {});
       } catch (e) { caixa.replaceChildren(el("p", {class: "ajuda"}, "Não carreguei: " + e.message + "."), abrir, original()); }
     };
-  }).catch(e => caixa.replaceChildren(el("p", {class: "ajuda"}, "Vídeo indisponível: " + e.message + ".")));
+  }).catch(e => caixa.replaceChildren(el("p", {class: "ajuda"}, "Vídeo indisponível: " + e.message + "."), el("div", {class: "mais"}, linkOriginal(reserva))));
 }
 let timerSup;
 function agendarSup(ms=3200) {
@@ -860,7 +861,7 @@ function painelSup(f, m) {
   if (m.autor) assinar(f, m.autor);
   const c = conversa(), p = c?.producoes?.find(v => v.n === m.tarefa);
   if (!m.video && ["previa", "entregue"].includes(m.fase)) botoes.append(linkOriginal(/https:\/\/chatgpt\.com\/[^\s<>")]+/.exec(m.texto)?.[0]));
-  if (m.som) tocador(f, m.som); if (m.video) telaVideo(f, m.video);
+  if (m.som) tocador(f, m.som); if (m.video) telaVideo(f, m.video, m.texto);
   if (p && comRoteiro(p) && m.fase === p.fase && m.fonte === p.fonte) {
     const narrar = el("button", {type:"button", class:"acao de-claude"}, icone("mic"), "Fazer o áudio");
     narrar.onclick = () => ocupado || p.fase !== "roteiro" || p.fonte !== m.fonte ? avisar("Confira a versão mais recente da tarefa.") : mandar("Faz o áudio", false, p);
@@ -1050,7 +1051,7 @@ async function apagarGuardado(n, tipo) {              // quem apaga é o Odin: a
 }
 function pVideos() {
   abrirPagina("Vídeos", m => {
-    m.append(el("h3", {}, "Seus vídeos"), el("p", {}, "O que o ChatGPT entregou e os áudios do Claude.")); if (!cfg.hub) return semHub(m, "ver os vídeos");
+    m.append(el("h3", {}, "Seus vídeos"), el("p", {}, "Só a prévia mais nova fica guardada aqui. As outras abrem no ChatGPT.")); if (!cfg.hub) return semHub(m, "ver os vídeos");
     const lista = el("div", {}, carga("Procurando")); m.append(lista);
     const listar = async () => {
       let v, a; try { [v, a] = await Promise.all([guardados("suponha/videos"), guardados("suponha/audios")]); } catch (e) { return lista.replaceChildren(el("p", {class: "vazio"}, "Não consegui ver: " + e.message + "."), el("button", {type: "button", class: "largo contorno", onclick: pVideos}, "Tentar de novo")); }
@@ -1159,7 +1160,7 @@ function pTarefa(i, s) {
     for (const c of l) {
       if (c.user.type !== "Bot" && !c.body.includes(DO_CLAUDE)) { falas.append(el("div", {class: "dono"}, c.body.replace(/<!-- sup-base:\d+ -->/g,"").trim())); continue; }
       const nota = (c.body.match(/<sub>([\s\S]*?)<\/sub>/) || [])[1], f = novaFala(); if (c.body.includes(DO_CLAUDE)) assinar(f, lerSup(c, i.number)?.autor || "Claude");
-      terminar(f, {texto: c.body.replace(/<sub>[\s\S]*?<\/sub>|<!--[\s\S]*?-->/g, "").trim(), nota: nota?.replace(/<br>/g, "\n")}); const dado = lerSup(c, i.number); if (dado?.som) tocador(f, dado.som); if (dado?.video) telaVideo(f, dado.video);
+      terminar(f, {texto: c.body.replace(/<sub>[\s\S]*?<\/sub>|<!--[\s\S]*?-->/g, "").trim(), nota: nota?.replace(/<br>/g, "\n")}); const dado = lerSup(c, i.number); if (dado?.som) tocador(f, dado.som); if (dado?.video) telaVideo(f, dado.video, dado.texto);
       if (c.user.type === "Bot") for (const [r, t] of [["+1", "👍 Gostei"], ["-1", "👎 Não gostei"]]) { const b = el("button", {type: "button"}, t); b.onclick = async () => { try { await hub(`/issues/comments/${c.id}/reactions`, {corpo: {content: r}}); b.setAttribute("aria-pressed", "true"); avisar("Anotado. Ele aprende com isso."); } catch (e) { avisar("Não anotei: " + e.message); } }; f.querySelector(".gestos").append(b); }
       falas.append(f);
     }
