@@ -154,6 +154,24 @@ label.nome{display:block;font-size:14px;font-weight:600;margin:16px 0 6px}label.
 .tocador .falas{max-height:216px;overflow:auto;margin:12px 0 0;overscroll-behavior:contain}.tocador .falas button{display:grid;grid-template-columns:44px 1fr;width:100%;min-height:44px;align-items:center;text-align:left;font-size:14px;line-height:1.35;padding:6px 8px;border-radius:10px;color:var(--suave)}.tocador .falas small{font-variant-numeric:tabular-nums;font-size:12px}.tocador .falas [aria-current]{background:#211632;color:var(--texto)}
 .tocador .mais{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.tocador .mais>*{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:13px;border:1px solid var(--linha);color:var(--rosto);font-size:14px;text-decoration:none}
 .sup-acoes{grid-column:2;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}.sup-acoes .acao{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 14px;min-height:44px;border-radius:13px;background:var(--sup);color:var(--rosto);font-size:14px;text-decoration:none}.sup-acoes button:first-child{border:1px solid var(--violeta)}.sup-acoes .i{width:17px;height:17px}
+/* quem fez: o Claude é laranja, o ChatGPT é branco e azul, o Odin segue violeta */
+.de-claude{--marca:#F0A184;--marcaF:#33201A;--marcaB:#6B4032}.de-chatgpt{--marca:#DCEAFF;--marcaF:#14243F;--marcaB:#3B62A3}
+.fala.de-claude .quem,.fala.de-chatgpt .quem{color:var(--marca)}.fala.de-claude>.selo,.fala.de-chatgpt>.selo{background:var(--marcaF)}
+.fala.de-claude>.selo svg{filter:hue-rotate(118deg) saturate(1.1)}.fala.de-chatgpt>.selo svg{filter:hue-rotate(-52deg) saturate(.8) brightness(1.25)}
+.sup-acoes button.de-claude,.sup-acoes button.de-chatgpt,.largo.de-claude,.largo.de-chatgpt{background:var(--marcaF);border:1px solid var(--marcaB);color:var(--marca);font-weight:600}
+.etiqueta{display:inline-block;background:var(--marcaF);color:var(--marca);border-radius:8px;padding:0 8px;font-size:13px;line-height:22px}
+.esperando{grid-column:1/-1;--marca:var(--rosto);--marcaF:#211632;--marcaB:var(--borda);background:var(--sup);border:1px solid var(--marcaB);border-radius:18px;padding:14px 16px;margin-top:12px}
+.esperando.de-claude{--marca:#F0A184;--marcaF:#33201A;--marcaB:#6B4032}.esperando.de-chatgpt{--marca:#DCEAFF;--marcaF:#14243F;--marcaB:#3B62A3}
+.esperando .alto{display:flex;justify-content:space-between;gap:12px;font-weight:600;color:var(--marca)}.esperando .alto span:last-child{font-variant-numeric:tabular-nums;font-weight:500}
+.barra{position:relative;height:6px;border-radius:3px;background:var(--marcaF,#211632);overflow:hidden;margin:12px 0}
+.barra i{position:absolute;inset:0 auto 0 0;width:38%;border-radius:3px;background:var(--marca,var(--violeta));animation:correr 1.5s ease-in-out infinite}.barra.certa i{animation:none;width:0;transition:width .2s}
+@keyframes correr{from{transform:translateX(-60%)}to{transform:translateX(225%)}}
+.etapas{display:flex;gap:8px;list-style:none;margin:0;padding:0;font-size:13px;color:var(--suave)}.etapas li{flex:1;border-top:2px solid var(--linha);padding-top:6px}.etapas .foi{border-color:var(--violeta)}.etapas .agora{border-color:var(--marca);color:var(--marca);font-weight:600}
+.carga{display:flex;align-items:center;gap:12px;color:var(--suave);padding:20px 0}.carga::before{content:"";width:20px;height:20px;border-radius:50%;border:2px solid var(--borda);border-top-color:var(--violeta);animation:girar .8s linear infinite;flex:none}@keyframes girar{to{transform:rotate(1turn)}}
+.calmo .barra i{animation:correr 3s linear infinite!important}.calmo .carga::before{animation:girar 2s linear infinite!important}.calmo .barra.certa i{animation:none!important}
+.filme{grid-column:1/-1;margin-top:12px}.filme video{display:block;width:100%;max-height:72vh;border-radius:16px;background:#000}.filme .mais{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.filme .mais>*{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:13px;border:1px solid var(--linha);color:var(--rosto);font-size:14px;text-decoration:none}.filme .largo{margin:0}
+.pastas{display:flex;gap:8px;overflow-x:auto;margin:16px -20px 0;padding:0 20px 4px;scrollbar-width:none}.pastas button{flex:none;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--linha);color:var(--suave);font-size:14px;font-weight:600}.pastas [aria-pressed=true]{background:var(--bolha);color:var(--rosto);border-color:var(--borda)}
+.folha{max-height:86dvh;overflow-y:auto}
 </style>
 </head>
 <body class="casa">
@@ -183,6 +201,9 @@ label.nome{display:block;font-size:14px;font-weight:600;margin:16px 0 6px}label.
   <symbol id="i-tarefa" viewBox="0 0 24 24"><path d="m4 7 2 2 3-4M4 16l2 2 3-4M13 7h7M13 17h7"/></symbol>
   <symbol id="i-memoria" viewBox="0 0 24 24"><path d="M7 4h10v16l-5-4-5 4Z"/></symbol>
   <symbol id="i-lapis" viewBox="0 0 24 24"><path d="m4 20 1-5L16 4l4 4L9 19Z"/></symbol>
+  <symbol id="i-pasta" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2.5 3H19a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></symbol>
+  <symbol id="i-video" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m10 9 5 3-5 3Z"/></symbol>
+  <symbol id="i-pino" viewBox="0 0 24 24"><path d="M9 4h6l-1 6 3 3H7l3-3ZM12 13v7"/></symbol>
   <symbol id="i-lixo" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
   <symbol id="i-enviar" viewBox="0 0 24 24"><path d="M12 15V4M8 8l4-4 4 4M5 13v6h14v-6"/></symbol>
 </defs></svg>
@@ -255,10 +276,14 @@ let conversas = pegar("conversas", null), atual = pegar("atual", null);
 if (!conversas) {                                   // traz a conversa da versão antiga da página
   const velha = pegar("historia", []); conversas = velha.length ? [{id: "c1", titulo: titular(velha[0].texto), em: Date.now(), msgs: velha}] : []; atual = velha.length ? "c1" : null;
 }
+let pastas = pegar("pastas", []), pastaAberta = null;
+function pastaDe(nome) { let p = pastas.find(x => x.nome.toLowerCase() === nome.toLowerCase()); if (!p) { p = {id: "p" + Date.now().toString(36) + pastas.length, nome}; pastas.push(p); guardar("pastas", pastas); } return p.id; }
+/* ele arruma sozinho, menos o que o dono já arrumou com a mão */
+function arrumar(c, nome) { if (!c.pastaManual && !c.pasta) c.pasta = pastaDe(nome); }
 function titular(t) { t = t.replace(/\s+/g, " ").trim(); return t.length > 42 ? t.slice(0, 40).trim() + "…" : t; }
 const conversa = () => conversas.find(c => c.id === atual);
 function salvar() {
-  conversas.sort((a, b) => b.em - a.em); conversas = conversas.slice(0, 60); for (const c of conversas) c.msgs = c.msgs.slice(-80);
+  conversas.sort((a, b) => !!b.fixa - !!a.fixa || b.em - a.em); conversas = conversas.slice(0, 60); for (const c of conversas) c.msgs = c.msgs.slice(-80);
   while (!guardar("conversas", conversas) && conversas.length > 1) conversas.pop();   // sem espaço: solta a mais velha
   guardar("atual", atual);
 }
@@ -519,7 +544,7 @@ const responder = CASA === "claude" ? peloClaude : peloSite;
 /* ================= GitHub: memória e tarefas de verdade ================= */
 const REPO = () => cfg.repo || "canalsuponha/Odin";
 async function hub(caminho, op = {}) {
-  const r = await fetch(`https://api.github.com/repos/${REPO()}${caminho}`, {method: op.corpo ? "POST" : "GET", cache: "no-store", headers: {authorization: "Bearer " + cfg.hub, accept: op.cru ? "application/vnd.github.raw+json" : "application/vnd.github+json"}, body: op.corpo ? JSON.stringify(op.corpo) : undefined});
+  const r = await fetch(`https://api.github.com/repos/${REPO()}${caminho}`, {method: op.metodo || (op.corpo ? "POST" : "GET"), cache: "no-store", headers: {authorization: "Bearer " + cfg.hub, accept: op.cru ? "application/vnd.github.raw+json" : "application/vnd.github+json"}, body: op.corpo ? JSON.stringify(op.corpo) : undefined});
   if (!r.ok) throw new Error({401: "a chave do GitHub foi recusada", 403: "a chave do GitHub não tem permissão para isso", 404: "não achei o repositório " + REPO() + " com essa chave"}[r.status] || "o GitHub respondeu erro " + r.status);
   return op.cru ? r.text() : r.json();
 }
@@ -690,7 +715,7 @@ function lerSup(c, n) {
   const m = /^<!-- claude -->\r?\n<!-- sala:(chatgpt|github|claude) -->\r?\n<!-- sup:(V\d+):(\d+):(teste|roteiro|audio|andamento|previa|entregue|erro|cancelado) -->\s*/.exec(c.body || "");
   if (!m || m[2] !== nomeSup(n)) return null;
   const texto = c.body.slice(m[0].length).replace(/^\*\*Carloos:\*\*[\s\S]*?\*\*Odin:\*\*\s*(Registro do ChatGPT\.\s*)?/, "").replace(/<!--[\s\S]*?-->/g, "").replace(/\s*---\s*_Generated by \[Claude Code\]\([^)]*\)_\s*$/, "").trim();
-  return {fase:m[4], fonte:m[3], texto, som:/<!-- audio:(audios\/V\d{8}\/\d+-\d+)\.mp3 -->/.exec(c.body)?.[1], autor:m[1] === "chatgpt" ? "ChatGPT" : m[1] === "claude" ? "Claude" : "Odin"};
+  return {fase:m[4], fonte:m[3], texto, som:/<!-- audio:(audios\/V\d{8}\/\d+-\d+)\.mp3 -->/.exec(c.body)?.[1], video:/<!-- video:(videos\/V\d{8}\/\d+-\d+) -->/.exec(c.body)?.[1], autor:m[1] === "chatgpt" ? "ChatGPT" : m[1] === "claude" ? "Claude" : "Odin"};
 }
 /* o áudio do roteiro fica no GitHub privado: baixa com a chave dele e toca aqui mesmo */
 const sons = new Map();
@@ -729,10 +754,49 @@ function tocador(alvo, base) {
     const nome = "narracao-" + base.split("/")[1]; mais.append(loop, el("a", {href: s.url, download: nome + ".mp3"}, "Baixar MP3"), el("a", {href: s.txt, download: nome + "-tempos.txt"}, "Baixar TXT"));
   }).catch(e => caixa.replaceChildren(el("p", {class: "vazio"}, "Não carreguei o áudio: " + e.message + ". "), el("button", {type: "button", class: "acao", style: "min-height:44px;color:var(--rosto)", onclick: () => { caixa.remove(); tocador(alvo, base); }}, "Tentar de novo")));
 }
+/* ---------- carregamento: quem está fazendo, há quanto tempo e em que etapa ---------- */
+const CLASSE = {Claude: "de-claude", ChatGPT: "de-chatgpt"};
+function assinar(f, autor) { f.querySelector(".quem").textContent = autor; if (CLASSE[autor]) f.classList.add(CLASSE[autor]); }
+const carga = t => el("p", {class: "carga", role: "status"}, t);
+const passouDe = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return s < 3600 ? relogioDe(s) : Math.floor(s / 3600) + "h" + String(Math.floor(s / 60) % 60).padStart(2, "0"); };
+function cartaoEspera(p) {
+  const etapa = {audio: 1, video: 2, produzir: 2}[p.acao] ?? 0, quem = p.destino, fazendo = ["escrevendo o roteiro", "gravando o áudio", "fazendo o vídeo"][etapa];
+  const dica = p.acao === "cancelar" ? "Pedi para parar." : p.chamar ? "Diga ao Claude: pega as ordens do Odin." : etapa === 0 && quem !== "ChatGPT" ? "Costuma levar 1 minuto. Pode sair daqui, o pedido continua." : etapa === 2 ? "Vídeo demora mais. Pode sair daqui, o pedido continua." : "Pode sair daqui, o pedido continua.";
+  return el("div", {class: "esperando " + (CLASSE[quem] || ""), "data-espera": p.n, role: "status"}, el("div", {class: "alto"}, el("span", {}, p.acao === "cancelar" ? "Cancelando" : quem ? `${quem} está ${fazendo}` : "Chamando quem vai fazer"), el("span", {class: "desde", "data-desde": p.desde || p.em, "aria-hidden": "true"}, passouDe(Date.now() - (p.desde || p.em)))),
+    el("div", {class: "barra"}, el("i")), el("ol", {class: "etapas"}, ...["Roteiro", "Áudio", "Vídeo"].map((n, i) => el("li", {class: i < etapa && (i ? p.som : p.acao !== "video") ? "foi" : i === etapa ? "agora" : ""}, n))), el("p", {class: "ajuda"}, dica));
+}
+function repintarEspera(p) { document.querySelector(`#conversa .esperando[data-espera="${p.n}"]`)?.replaceWith(cartaoEspera(p)); }
+setInterval(() => { if (!document.hidden) for (const x of document.querySelectorAll(".desde")) x.textContent = passouDe(Date.now() - x.dataset.desde); }, 1000);
+/* ---------- vídeo: chega em volumes no GitHub privado e toca aqui ---------- */
+const tamanho = b => b >= 1e6 ? (b / 1e6).toFixed(1).replace(".", ",") + " MB" : Math.ceil(b / 1e3) + " KB";
+async function doRamo(ramo, caminho, tipo, sinal) { const r = await fetch(`https://api.github.com/repos/${REPO()}/contents/${caminho}?ref=${ramo}`, {signal: sinal, headers: {authorization: "Bearer " + cfg.hub, accept: "application/vnd.github.raw+json"}}); if (r.status === 404) throw new Error("ele foi apagado ou ainda não chegou"); if (!r.ok) throw new Error("o GitHub respondeu erro " + r.status); return r[tipo](); }
+const filmes = new Map();                            // só o último fica na memória do celular
+async function buscarFilme(base, ficha, andou) {
+  if (filmes.has(base)) return filmes.get(base);
+  const pasta = base.split("/").slice(0, -1).join("/") + "/", pedacos = []; let veio = 0;
+  for (const nome of ficha.partes) { if (!/^\d+-\d+\.mp4\.\d{3}$/.test(nome)) throw new Error("a ficha do vídeo está errada"); const b = await doRamo("suponha/videos", pasta + nome, "arrayBuffer"); pedacos.push(b); veio += b.byteLength; andou(veio / ficha.bytes); }
+  if (veio !== ficha.bytes) throw new Error("o vídeo veio incompleto");
+  for (const [k, u] of filmes) { if (![...document.querySelectorAll("video")].some(v => v.src === u)) { URL.revokeObjectURL(u); filmes.delete(k); } }
+  const url = URL.createObjectURL(new Blob(pedacos, {type: "video/mp4"})); filmes.set(base, url); return url;
+}
+function telaVideo(alvo, base) {
+  const caixa = el("div", {class: "filme"}, carga("Procurando o vídeo")); alvo.append(caixa);
+  doRamo("suponha/videos", base + ".json", "json").then(ficha => {
+    const abrir = el("button", {type: "button", class: "largo cheio"}, icone("tocar"), `Assistir, ${tamanho(ficha.bytes)}`); caixa.replaceChildren(abrir);
+    abrir.onclick = async () => {
+      const i = el("i"), dito = el("p", {class: "ajuda"}, "Carregando 0%"); caixa.replaceChildren(el("div", {class: "barra certa"}, i), dito);
+      try {
+        const url = await buscarFilme(base, ficha, f => { const x = Math.min(100, Math.round(f * 100)); i.style.width = x + "%"; dito.textContent = `Carregando ${x}%`; });
+        const v = el("video", {controls: true, playsinline: true, loop: true, src: url}); v.onplay = () => { if (tocando && tocando !== v.parar) tocando(); tocando = v.parar; Som.parar(); }; v.parar = () => v.pause();
+        caixa.replaceChildren(v, el("div", {class: "mais"}, el("a", {href: url, download: (ficha.titulo || "video").replace(/[^\wÀ-ÿ ]/g, "").trim().slice(0, 60) + ".mp4"}, "Baixar vídeo"))); v.play().catch(() => {});
+      } catch (e) { caixa.replaceChildren(el("p", {class: "ajuda"}, "Não carreguei: " + e.message + "."), abrir); }
+    };
+  }).catch(e => caixa.replaceChildren(el("p", {class: "ajuda"}, "Vídeo indisponível: " + e.message + ".")));
+}
 let timerSup;
 function agendarSup(ms=3200) {
   clearTimeout(timerSup);
-  if (CASA === "github" && cfg.hub && !document.hidden && conversa()?.producoes?.some(p => pendenteSup(p) && (ms < 1000 || Date.now() - p.em < 3600000)))
+  if (CASA === "github" && cfg.hub && !document.hidden && conversa()?.producoes?.some(p => pendenteSup(p) && (ms < 1000 || Date.now() - p.em < 21600000)))
     timerSup = setTimeout(() => conferirSup(), ms);
 }
 async function conferirSup(manual=false) {
@@ -740,7 +804,7 @@ async function conferirSup(manual=false) {
   if (ocupado || document.hidden || !cfg.hub || !c || REPO() !== "canalsuponha/Odin") return agendarSup();
   let mudou = false;
   for (const p of (c.producoes || []).filter(p => pendenteSup(p) || manual && comRoteiro(p))) {
-    if (p.lendo || !manual && Date.now() - p.em > 3600000) continue;
+    if (p.lendo || !manual && Date.now() - p.em > 21600000) continue;
     p.lendo = true;
     const cursor = p.cursor;
     try {
@@ -755,7 +819,7 @@ async function conferirSup(manual=false) {
         p.cursor = x.id;
         const quem = x.user?.login !== "github-actions[bot]" ? null : /^(?:Roteiro|Áudio) pedido ao Claude/.test(x.body) ? "Claude" : x.body?.includes("Aguardando confirmação do ChatGPT") ? "ChatGPT" : null;
         if (quem) {
-          p.destino = quem; const chamar = x.body.includes("diga ao Claude");
+          p.destino = quem; const chamar = p.chamar = x.body.includes("diga ao Claude"); if (c === conversa()) repintarEspera(p);
           const recibo = c.msgs.findLast(m => m.tarefa === p.n && m.fase === "fila");
           if (recibo) {
             recibo.nota = "SUPONHA! · Tarefa #" + p.n + (chamar ? " · Diga ao Claude: pega as ordens do Odin" : quem === "Claude" ? " · O Claude está fazendo" : " · Enviada ao ChatGPT");
@@ -771,8 +835,9 @@ async function conferirSup(manual=false) {
           info = {fase:"erro", autor:"Odin", texto:x.body};
         if (!info || !info.texto) continue;
         if (info.fonte && info.fase !== "audio" && p.fonteEsperada && String(p.fonteEsperada) !== info.fonte) continue;
-        p.fase = info.fase; p.fonte = info.fonte; p.em = Date.now();
-        const m = {de:"odin", texto:info.texto, tarefa:p.n, fase:p.fase, fonte:info.fonte, som:info.som, autor:info.autor, nota:"SUPONHA! · Tarefa #" + p.n};
+        p.fase = info.fase; p.fonte = info.fonte; p.em = Date.now(); if (info.som) p.som = true; else if (info.fase === "roteiro") p.som = false; if (info.fase === "andamento") { p.destino = info.autor === "Odin" ? p.destino : info.autor; if (info.autor === "ChatGPT") p.acao = "produzir"; }
+        const nome = info.fase === "roteiro" && /T[ÍI]TULO:\**\s*(.+)/i.exec(info.texto)?.[1]; if (nome && !c.tituloManual) c.titulo = titular(nome.replace(/\*/g, ""));
+        const m = {de:"odin", texto:info.texto, tarefa:p.n, fase:p.fase, fonte:info.fonte, som:info.som, video:info.video, autor:info.autor, nota:"SUPONHA! · Tarefa #" + p.n};
         c.msgs.push(m); c.em = Date.now(); mudou = true;
         if (c === conversa()) { const perto = pertoDoFim(); mostrar(m); descer(perto); }
       }
@@ -789,21 +854,22 @@ function painelSup(f, m) {
   for (const velho of $("conversa").querySelectorAll(".sup-acoes")) {
     if (velho.dataset.sup === String(m.tarefa)) velho.remove();
   }
-  if (m.autor) f.querySelector(".quem").textContent = m.autor;
-  const p = conversa()?.producoes?.find(v => v.n === m.tarefa);
-  if (m.som) tocador(f, m.som);
+  document.querySelector(`#conversa .esperando[data-espera="${m.tarefa}"]`)?.remove();
+  if (m.autor) assinar(f, m.autor);
+  const c = conversa(), p = c?.producoes?.find(v => v.n === m.tarefa);
+  if (m.som) tocador(f, m.som); if (m.video) telaVideo(f, m.video);
   if (p && comRoteiro(p) && m.fase === p.fase && m.fonte === p.fonte) {
-    const narrar = el("button", {type:"button", class:"acao"}, icone("mic"), "Fazer o áudio");
+    const narrar = el("button", {type:"button", class:"acao de-claude"}, icone("mic"), "Fazer o áudio");
     narrar.onclick = () => ocupado || p.fase !== "roteiro" || p.fonte !== m.fonte ? avisar("Confira a versão mais recente da tarefa.") : mandar("Faz o áudio", false, p);
     if (p.fase === "roteiro") botoes.append(narrar);
-    const aprovar = el("button", {type:"button", class:"acao"}, icone("certo"), "Pode produzir");
+    const aprovar = el("button", {type:"button", class:"acao de-chatgpt"}, icone("video"), p.fase === "audio" ? "Fazer o vídeo" : "Vídeo sem a minha voz");
     aprovar.onclick = () => {
       if (ocupado || !comRoteiro(p) || p.fonte !== m.fonte) return avisar("Confira a versão mais recente da tarefa.");
       mandar("Pode produzir", false, p);
     };
     botoes.append(aprovar);
   }
-  if (p && pendenteSup(p)) botoes.append(el("button", {type:"button", class:"acao", onclick:() => conferirSup(true)}, "Atualizar"));
+  if (p && pendenteSup(p)) { f.append(cartaoEspera(p)); botoes.append(el("button", {type:"button", class:"acao", onclick:() => conferirSup(true)}, "Atualizar"), el("button", {type:"button", class:"acao", onclick:() => ocupado || mandar("Cancelar", false, p)}, "Cancelar")); }
   botoes.append(el("a",{class:"acao",href:urlSup(m.tarefa),target:"_blank",rel:"noopener noreferrer"},"Tarefa #" + m.tarefa,icone("ir")));
   f.append(botoes);
 }
@@ -852,10 +918,10 @@ async function enviarSup(c, texto, escolhido) {
       throw new Error("há mais de uma produção aberta. Use o botão do roteiro ou responda na tarefa certa");
     const base = acao !== "cancelar" ? "\n\n<!-- sup-base:" + p.fonte + " -->" : "";
     const reg = await hub("/issues/" + p.n + "/comments", {corpo:{body:texto+base}});
-    Object.assign(p, {destino:null, cursor:reg.id, fonteEsperada:reg.id, fase:"fila", em:Date.now()}); job = p;
+    Object.assign(p, {destino:null, cursor:reg.id, fonteEsperada:reg.id, fase:"fila", acao, chamar:false, desde:Date.now(), em:Date.now()}); job = p;
   } else {
     const i = await hub("/issues", {corpo:{title: texto.replace(/\s+/g," ").slice(0,70), body:texto}});
-    job = {n:i.number, fase:"fila", fonteEsperada:i.id, cursor:0, em:Date.now()};
+    arrumar(c, "SUPONHA!"); job = {n:i.number, acao, desde:Date.now(), fase:"fila", fonteEsperada:i.id, cursor:0, em:Date.now()};
     (c.producoes ||= []).push(job);
   }
   salvar(); agendarSup();
@@ -872,7 +938,7 @@ async function mandar(bruto, porVoz = false, escolhido = null) {
   let c = conversa(); if (!c) { c = {id: "c" + Date.now().toString(36), titulo: titular(texto), em: Date.now(), msgs: []}; conversas.push(c); atual = c.id; guardar("rascunho.novo", null); }
   corpo.classList.remove("casa"); $("inicio").hidden = true; $("bOpcoes").hidden = false; $("texto").value = ""; guardar("rascunho." + c.id, null); crescer();
   document.querySelectorAll(".falha").forEach(f => { const antes = f.previousElementSibling; if (antes?.classList.contains("dono")) antes.remove(); f.remove(); });
-  const minha = {de: "dono", texto}; c.msgs.push(minha); c.em = Date.now(); salvar(); const balao = mostrar(minha), f = novaFala(); f.corpo.append(el("span", {class: "espera"}, pesquisar ? "Pesquisando" : "Pensando", el("i"), el("i"), el("i"))); $("conversa").append(f); descer(true);
+  if (!c.msgs.length && /canal de curiosidades|curiosidades do mundo/i.test(texto)) arrumar(c, "Curiosidades"); const minha = {de: "dono", texto}; c.msgs.push(minha); c.em = Date.now(); salvar(); const balao = mostrar(minha), f = novaFala(); f.corpo.append(el("span", {class: "espera"}, pesquisar ? "Pesquisando" : "Pensando", el("i"), el("i"), el("i"))); $("conversa").append(f); descer(true);
   if (texto !== bruto.trim()) avisar("Tirei uma senha, chave ou documento da sua mensagem antes de enviar.");
   marcar(pesquisar ? "search" : "think", true); let ultimo = "", pintar = 0, resposta = null, sentiu = ""; corpoRosto.pulo = .6;
   const aoVivo = bruta => { const lido = tirarHumor(bruta); if (lido.humor && !sentiu) { sentiu = lido.humor; sentir(sentiu, 20000); } ultimo = lido.texto; if (!ultimo.trim()) return; if (parar.signal.aborted) return; if (!pintar) pintar = requestAnimationFrame(() => { pintar = 0; if (parar.signal.aborted || f.classList.contains("pronta")) return; const perto = pertoDoFim(); if (agoraEh.search) marcar("search", false); marcar("think", true, "Respondendo"); desenhar(f.corpo, ultimo); if (atual === c.id) descer(perto); }); };
@@ -909,42 +975,92 @@ function perguntar(titulo, texto, acao, perigo) {
   return new Promise(ok => { const f = $("folha"), sai = v => { ok(v); fechar(f); };
     const nao = el("button", {type: "button", class: "contorno", autofocus: true, onclick: () => sai(false)}, "Cancelar");
     f.replaceChildren(el("h2", {}, titulo), el("p", {}, texto), el("div", {class: "dupla"}, nao, el("button", {type: "button", class: "contorno" + (perigo ? " perigo" : ""), onclick: () => sai(true)}, acao)));
-    f.addEventListener("close", () => ok(false), {once: true}); f.showModal(); nao.focus(); });
+    const fechou = () => { if (f.open) return; f.removeEventListener("close", fechou); ok(false); };   // o "close" da folha anterior chega atrasado: não vale como resposta
+    f.addEventListener("close", fechou); f.showModal(); nao.focus(); });
 }
 const acaoFolha = (ic, texto, f) => el("button", {type: "button", class: "acao", onclick: async () => { await fechar($("folha")); f(); }}, icone(ic), texto);
 function opcoes(c) {
   const f = $("folha"), tudo = c.msgs.map(m => (m.de === "dono" ? "Eu: " : "Odin: ") + m.texto).join("\n\n");
-  f.replaceChildren(el("h2", {}, c.titulo), acaoFolha("lapis", "Renomear", () => renomear(c)),
+  f.replaceChildren(el("h2", {}, c.titulo), acaoFolha("lapis", "Renomear", () => renomear(c)), acaoFolha("pasta", "Mover para uma pasta", () => mover(c)), acaoFolha("pino", c.fixa ? "Desafixar" : "Fixar no topo", () => { c.fixa = !c.fixa; salvar(); refazer(); }),
     CASA === "github" && navigator.share ? acaoFolha("enviar", "Compartilhar", () => navigator.share({title: c.titulo, text: tudo}).catch(() => {})) : acaoFolha("copiar", "Copiar conversa", async () => { try { await navigator.clipboard.writeText(tudo); avisar("Copiado"); } catch { avisar("Não deu para copiar"); } }),
     acaoFolha("lixo", "Apagar conversa", () => apagar(c))); f.showModal();
 }
+const refazer = () => { if (paginaAberta === "Conversas") pConversas(); };
+function pedirNome(titulo, valor, usar) {
+  const f = $("folha"), campo = el("input", {class: "campo", maxlength: 40, value: valor, "aria-label": titulo});
+  f.replaceChildren(el("h2", {}, titulo), campo, el("div", {class: "dupla"}, el("button", {type: "button", class: "contorno", "data-fechar": true}, "Cancelar"), el("button", {type: "button", class: "cheio", onclick: async () => { const n = campo.value.trim(); if (!n) return campo.focus(); await fechar(f); usar(n); }}, "Salvar"))); f.showModal(); campo.focus();
+}
+function mover(c) {
+  const f = $("folha"), por = id => { c.pasta = id; c.pastaManual = true; salvar(); refazer(); avisar(id ? "Movida para " + pastas.find(p => p.id === id).nome : "Tirada da pasta"); };
+  f.replaceChildren(el("h2", {}, "Mover para"), ...pastas.map(p => acaoFolha(c.pasta === p.id ? "certo" : "pasta", p.nome, () => por(p.id))), acaoFolha("novo", "Nova pasta", () => pedirNome("Nova pasta", "", n => por(pastaDe(n)))), c.pasta && acaoFolha("x", "Tirar da pasta", () => por(null)) || ""); f.showModal();
+}
+function opcoesPasta(p) {
+  const f = $("folha");
+  f.replaceChildren(el("h2", {}, p.nome), acaoFolha("lapis", "Renomear pasta", () => pedirNome("Renomear pasta", p.nome, n => { p.nome = n; guardar("pastas", pastas); refazer(); })),
+    acaoFolha("lixo", "Apagar só a pasta", async () => { if (!await perguntar("Apagar a pasta?", "As conversas dela continuam em Todas.", "Apagar", true)) return; tirarPasta(p); }),
+    acaoFolha("lixo", "Apagar a pasta e as conversas", async () => { const n = conversas.filter(c => c.pasta === p.id).length; if (!await perguntar("Apagar tudo?", `A pasta e ${n} ${n === 1 ? "conversa" : "conversas"} saem deste aparelho. Não dá para desfazer.`, "Apagar", true)) return; if (ocupado && conversa()?.pasta === p.id) ocupado.abort(); conversas = conversas.filter(c => c.pasta !== p.id); if (!conversa()) atual = null; tirarPasta(p); abrirConversa(); })); f.showModal();
+}
+function tirarPasta(p) { for (const c of conversas) if (c.pasta === p.id) { c.pasta = null; c.pastaManual = true; } pastas = pastas.filter(x => x !== p); guardar("pastas", pastas); pastaAberta = null; salvar(); refazer(); avisar("Pasta apagada"); }
 function renomear(c) {
   const f = $("folha"), campo = el("input", {class: "campo", id: "novoNome", maxlength: 80, value: c.titulo, "aria-label": "Nome da conversa"});
-  f.replaceChildren(el("h2", {}, "Renomear"), campo, el("div", {class: "dupla"}, el("button", {type: "button", class: "contorno", "data-fechar": true}, "Cancelar"), el("button", {type: "button", class: "cheio", onclick: () => { c.titulo = campo.value.trim() || c.titulo; salvar(); fechar(f); if (paginaAberta === "Conversas") pConversas(); }}, "Salvar"))); f.showModal(); campo.select();
+  f.replaceChildren(el("h2", {}, "Renomear"), campo, el("div", {class: "dupla"}, el("button", {type: "button", class: "contorno", "data-fechar": true}, "Cancelar"), el("button", {type: "button", class: "cheio", onclick: () => { c.titulo = campo.value.trim() || c.titulo; c.tituloManual = true; salvar(); fechar(f); refazer(); }}, "Salvar"))); f.showModal(); campo.select();
 }
 async function apagar(c) {
-  if (!await perguntar("Apagar esta conversa?", "Esta ação não pode ser desfeita.", "Apagar", true)) return;
-  if (ocupado && c.id === atual) ocupado.abort(); conversas = conversas.filter(x => x !== c); guardar("rascunho." + c.id, null); if (atual === c.id) atual = null; salvar(); abrirConversa(); avisar("Conversa apagada"); if (paginaAberta === "Conversas") pConversas();
+  if (!await perguntar("Apagar esta conversa?", c.producoes?.length ? "Não dá para desfazer. Os áudios e vídeos dela continuam no menu Vídeos." : "Não dá para desfazer.", "Apagar", true)) return;
+  if (ocupado && c.id === atual) ocupado.abort(); conversas = conversas.filter(x => x !== c); guardar("rascunho." + c.id, null); if (atual === c.id) atual = null; salvar(); abrirConversa(); avisar("Conversa apagada"); refazer();
 }
 function novaConversa() { if (ocupado) return avisar("Espere a resposta terminar, ou toque em parar."); atual = null; guardar("atual", null); abrirConversa(); fechar($("pagina")); fechar($("menu")); $("texto").focus(); }
 $("bOpcoes").onclick = () => conversa() && opcoes(conversa());
 $("bMenu").onclick = () => {
   const vai = (ic, t, f) => el("button", {type: "button", onclick: async () => { await fechar($("menu")); f(); }}, icone(ic), t);
-  $("menuItens").replaceChildren(vai("novo", "Nova conversa", novaConversa), vai("chat", "Conversas", pConversas), ...(CASA === "github" ? [vai("tarefa", "Tarefas", pTarefas), vai("memoria", "Memória", pMemoria)] : []), vai("ajuste", "Ajustes", pAjustes)); $("menu").showModal();
+  $("menuItens").replaceChildren(vai("novo", "Nova conversa", novaConversa), vai("chat", "Conversas", pConversas), ...(CASA === "github" ? [vai("video", "Vídeos", pVideos), vai("tarefa", "Tarefas", pTarefas), vai("memoria", "Memória", pMemoria)] : []), vai("ajuste", "Ajustes", pAjustes)); $("menu").showModal();
 };
 
 /* ---------- conversas ---------- */
 const quando = ms => { const d = new Date(ms), m = Math.round((Date.now() - ms) / 60000); return m < 1 ? "Agora" : m < 60 ? `Há ${m} min` : d.toDateString() === new Date().toDateString() ? "Hoje, " + d.toLocaleTimeString("pt-BR", {hour: "2-digit", minute: "2-digit"}) : d.toLocaleDateString("pt-BR", {day: "numeric", month: "long"}); };
 function pConversas() {
   abrirPagina("Conversas", m => {
-    const busca = el("input", {class: "campo", id: "busca", type: "search", placeholder: "Buscar conversas", "aria-label": "Buscar conversas"}), lista = el("div");
+    if (pastaAberta && !pastas.some(p => p.id === pastaAberta)) pastaAberta = null;
+    const busca = el("input", {class: "campo", id: "busca", type: "search", placeholder: "Buscar conversas", "aria-label": "Buscar conversas"}), lista = el("div"), fila = el("div", {class: "pastas", role: "group", "aria-label": "Pastas"});
+    const botao = (id, nome) => el("button", {type: "button", "aria-pressed": String(pastaAberta === id), onclick: () => { pastaAberta = id; listar(); }}, nome);
     const listar = () => {
-      const q = busca.value.trim().toLowerCase(), achadas = conversas.filter(c => !q || c.titulo.toLowerCase().includes(q) || c.msgs.some(x => x.texto.toLowerCase().includes(q))), hoje = new Date().toDateString();
-      const bloco = (nome, l) => l.length ? [el("p", {class: "rotulo"}, nome), ...l.map(c => el("div", {class: "item"}, el("span", {class: "bola", style: "flex:none"}, icone("chat")), el("button", {type: "button", class: "abre", onclick: () => { if (ocupado) return avisar("Espere a resposta terminar, ou toque em parar."); atual = c.id; guardar("atual", atual); abrirConversa(); fechar($("pagina")); }}, el("b", {}, c.titulo), el("small", {}, quando(c.em))), el("button", {type: "button", class: "redondo", "aria-label": "Opções de " + c.titulo, onclick: () => opcoes(c)}, icone("mais"))))] : [];
-      lista.replaceChildren(...bloco("Hoje", achadas.filter(c => new Date(c.em).toDateString() === hoje)), ...bloco("Anteriores", achadas.filter(c => new Date(c.em).toDateString() !== hoje)));
-      if (!achadas.length) lista.append(el("p", {class: "vazio"}, q ? "Nenhuma conversa com essas palavras." : "Suas conversas vão aparecer aqui. Elas ficam só neste aparelho."));
+      fila.replaceChildren(botao(null, "Todas"), ...pastas.map(p => botao(p.id, `${p.nome} ${conversas.filter(c => c.pasta === p.id).length}`)), el("button", {type: "button", onclick: () => pedirNome("Nova pasta", "", n => { pastaAberta = pastaDe(n); pConversas(); })}, "+ Pasta"));
+      const q = busca.value.trim().toLowerCase(), p = pastas.find(x => x.id === pastaAberta), achadas = conversas.filter(c => (!p || c.pasta === p.id) && (!q || c.titulo.toLowerCase().includes(q) || c.msgs.some(x => x.texto.toLowerCase().includes(q)))), hoje = new Date().toDateString(), nova = c => new Date(c.em).toDateString() === hoje;
+      const linha = c => { const trab = c.producoes?.find(pendenteSup), casa = !p && pastas.find(x => x.id === c.pasta)?.nome; return el("div", {class: "item"}, el("span", {class: "bola", style: "flex:none"}, icone(c.fixa ? "pino" : c.producoes?.length ? "video" : "chat")), el("button", {type: "button", class: "abre", onclick: () => { if (ocupado) return avisar("Espere a resposta terminar, ou toque em parar."); atual = c.id; guardar("atual", atual); abrirConversa(); fechar($("pagina")); }}, el("b", {}, c.titulo), el("small", {}, trab ? el("span", {class: "etiqueta " + (CLASSE[trab.destino] || "")}, (trab.destino || "Odin") + " trabalhando") : [quando(c.em), casa].filter(Boolean).join(", "))), el("button", {type: "button", class: "redondo", "aria-label": "Opções de " + c.titulo, onclick: () => opcoes(c)}, icone("mais"))); };
+      const bloco = (nome, l) => l.length ? [el("p", {class: "rotulo"}, nome), ...l.map(linha)] : [];
+      lista.replaceChildren(...(p ? [el("button", {type: "button", class: "acao", style: "min-height:44px;margin-top:8px;color:var(--rosto);font-size:14px", onclick: () => opcoesPasta(p)}, "Opções da pasta")] : []), ...bloco("Fixadas", achadas.filter(c => c.fixa)), ...bloco("Hoje", achadas.filter(c => !c.fixa && nova(c))), ...bloco("Anteriores", achadas.filter(c => !c.fixa && !nova(c))));
+      if (!achadas.length) lista.append(el("p", {class: "vazio"}, q ? "Nenhuma conversa com essas palavras." : p ? "Pasta vazia. Nos três pontinhos de uma conversa, toque em Mover para uma pasta." : "Suas conversas vão aparecer aqui. Elas ficam só neste aparelho."));
     };
-    busca.oninput = listar; m.append(busca, el("button", {type: "button", class: "largo cheio", onclick: novaConversa}, icone("novo"), "Nova conversa"), lista); listar();
+    busca.oninput = listar; m.append(busca, fila, el("button", {type: "button", class: "largo cheio", onclick: novaConversa}, icone("novo"), "Nova conversa"), lista); listar();
+  });
+}
+/* ---------- vídeos e áudios guardados ---------- */
+async function guardados(ramo) {
+  let ponta; try { ponta = (await hub("/git/ref/heads/" + ramo)).object.sha; } catch (e) { if (/achei/.test(e.message)) return []; throw e; }
+  return (await hub(`/git/trees/${ponta}?recursive=1`)).tree.filter(x => x.type === "blob" && /^(videos|audios)\/V\d{8}\//.test(x.path));
+}
+async function apagarGuardado(n, tipo) {              // quem apaga é o Odin: a chave deste aparelho só lê os arquivos
+  await hub(`/issues/${n}/comments`, {corpo: {body: "/apagar " + tipo}});
+  if (tipo === "tudo") return; const ramo = "suponha/" + tipo + "s", casa = `${tipo}s/${nomeSup(n)}/`;
+  for (let i = 0; i < 30; i++) { await espera(4000); if (!(await guardados(ramo)).some(x => x.path.startsWith(casa))) return; }
+  throw new Error("o Odin ainda não apagou. Olhe de novo daqui a pouco");
+}
+function pVideos() {
+  abrirPagina("Vídeos", m => {
+    m.append(el("h3", {}, "Seus vídeos"), el("p", {}, "O que o ChatGPT entregou e os áudios do Claude.")); if (!cfg.hub) return semHub(m, "ver os vídeos");
+    const lista = el("div", {}, carga("Procurando")); m.append(lista);
+    const listar = async () => {
+      let v, a; try { [v, a] = await Promise.all([guardados("suponha/videos"), guardados("suponha/audios")]); } catch (e) { return lista.replaceChildren(el("p", {class: "vazio"}, "Não consegui ver: " + e.message + "."), el("button", {type: "button", class: "largo contorno", onclick: pVideos}, "Tentar de novo")); }
+      const cartoes = (l, tipo) => l.filter(x => /\/\d+-\d+\.json$/.test(x.path)).sort((x, y) => x.path < y.path ? 1 : -1).map(x => {
+        const base = x.path.slice(0, -5), n = +base.split("/")[1].slice(1), peso = l.filter(y => y.path.startsWith(base + ".")).reduce((s, y) => s + y.size, 0), nome = el("b", {}, "Tarefa #" + n), dica = el("small", {}, el("span", {class: "etiqueta " + (tipo === "video" ? "de-chatgpt" : "de-claude")}, tipo === "video" ? "ChatGPT" : "Claude"), tamanho(peso)), palco = el("div"), ver = el("button", {type: "button", class: "largo contorno", style: "margin:12px 0 0"}, icone("tocar"), tipo === "video" ? "Abrir vídeo" : "Ouvir");
+        ver.onclick = () => { ver.remove(); tipo === "video" ? telaVideo(palco, base) : tocador(palco, base); };
+        doRamo(`suponha/${tipo}s`, x.path, "json").then(d => { nome.textContent = d.titulo || d.falas?.[0]?.texto || nome.textContent; if (d.segundos) dica.append(", " + relogioDe(d.segundos)); }).catch(() => {});
+        const tirar = el("button", {type: "button", class: "largo contorno perigo", style: "margin:8px 0 0"}, icone("lixo"), "Apagar");
+        tirar.onclick = async () => { if (!await perguntar(tipo === "video" ? "Apagar este vídeo?" : "Apagar este áudio?", "Todas as versões dele saem do GitHub. Não dá para desfazer.", "Apagar", true)) return; caixa.replaceChildren(nome, carga("Apagando")); try { await apagarGuardado(n, tipo); avisar("Apagado"); } catch (e) { avisar("Não apaguei: " + e.message); } if (paginaAberta === "Vídeos") listar(); };
+        const caixa = el("div", {class: "cartao"}, nome, dica, palco, ver, tirar); return caixa; });
+      const cv = cartoes(v, "video"), ca = cartoes(a, "audio"), total = [...v, ...a].reduce((s, x) => s + x.size, 0);
+      lista.replaceChildren(el("p", {class: "rotulo"}, "Vídeos"), ...(cv.length ? cv : [el("p", {class: "vazio"}, "Nenhum vídeo ainda. Quando o ChatGPT terminar um, ele aparece aqui.")]), el("p", {class: "rotulo"}, "Áudios"), ...(ca.length ? ca : [el("p", {class: "vazio"}, "Nenhum áudio ainda.")]), el("p", {class: "ajuda", style: "margin-top:24px"}, `Ocupando ${tamanho(total)} no seu GitHub.`));
+    }; listar();
   });
 }
 /* ---------- ajustes ---------- */
@@ -994,11 +1110,16 @@ function pChaves() {
 const semHub = (m, oque) => m.append(el("p", {class: "vazio"}, `Para ${oque}, ligue o cérebro no GitHub.`), el("button", {type: "button", class: "largo cheio", onclick: pChaves}, "Ligar agora"));
 /* ---------- tarefas ---------- */
 let relogioTarefas; const SITUACAO = {audio:["Áudio pronto para ouvir", "vivo"], roteiro:["Aguardando aprovação", "vivo"], previa:["Prévia disponível",""], erro:["Precisa de atenção",""], cancelado:["Cancelada",""], espera: ["Aguardando", ""], andando: ["Em andamento", "vivo"], feita: ["Concluída", ""]};
-const vistoPorTarefa = {};
-async function situacaoDa(i) {
+const vistoPorTarefa = {}, jaVista = new Map(); let sumidas = pegar("sumidas", []);
+async function situacaoDa(i) {                       // só pergunta de novo ao GitHub se a tarefa mudou
+  const v = jaVista.get(i.number); if (v?.em === i.updated_at && !["andando", "espera"].includes(v.s)) { i.quem = v.quem; return v.s; }
+  const s = await lerSituacao(i); jaVista.set(i.number, {em: i.updated_at, s, quem: i.quem}); return s;
+}
+async function lerSituacao(i) {
   if (!i.comments) return i.reactions?.eyes ? "andando" : "espera";
   if (acaoSup(i.body || i.title || "")) {
     const l = await hub("/issues/" + i.number + "/comments?per_page=100"), x = l.at(-1), t = x && lerSup(x, i.number);
+    if (x?.user?.type === "Bot") i.quem = /^(?:Roteiro|Áudio) pedido ao Claude/.test(x.body) ? "Claude" : /ChatGPT/.test(x.body) ? "ChatGPT" : null; if (t) i.quem = t.autor;
     if (t) return ({andamento:"andando", entregue:"feita", teste:"feita"})[t.fase] || t.fase;
     if (x?.user?.type === "Bot" && /^(Não consegui|Sem roteiro|Pedido suspenso|Deu um erro)/.test(x.body)) return "erro";
     return "andando";
@@ -1011,12 +1132,12 @@ function pTarefas() {
     m.append(el("h3", {}, "Mandar trabalhar"), el("p", {}, "Ele pesquisa, escreve, revisa e aprende. Leva alguns minutos."));
     if (!cfg.hub) return semHub(m, "mandar tarefas");
     const texto = el("textarea", {class: "campo", id: "tarefa", rows: 3, placeholder: "Ex. Faça um roteiro para aprovação sobre o Niko", "aria-label": "Nova tarefa"}); texto.value = pegar("rascunho.tarefa", ""); texto.oninput = () => guardar("rascunho.tarefa", texto.value || null);
-    const lista = el("div", {}, el("p", {class: "vazio"}, "Carregando")), nova = el("button", {type: "button", class: "largo cheio"}, icone("novo"), "Nova tarefa");
+    const lista = el("div", {}, carga("Carregando as tarefas")), nova = el("button", {type: "button", class: "largo cheio"}, icone("novo"), "Nova tarefa");
     nova.onclick = async () => { const t = limpar(texto.value.trim()); if (!t) return texto.focus(); nova.disabled = true; try { await hub("/issues", {corpo: {title: t.replace(/\s+/g, " ").slice(0, 70), body: t}}); texto.value = ""; guardar("rascunho.tarefa", null); avisar("Tarefa enviada"); await listar(); } catch (e) { avisar("Não enviei: " + e.message); } nova.disabled = false; };
     const listar = async () => {
-      let l; try { l = (await hub("/issues?state=all&per_page=30")).filter(i => !i.pull_request && !i.title.startsWith("Odin")); } catch (e) { lista.replaceChildren(el("p", {class: "vazio"}, "Não consegui ver as tarefas: " + e.message + ".")); return; }
+      let l; try { l = (await hub("/issues?state=open&per_page=30")).filter(i => !i.pull_request && !sumidas.includes(i.number) && !i.title.startsWith("Odin")); } catch (e) { lista.replaceChildren(el("p", {class: "vazio"}, "Não consegui ver as tarefas: " + e.message + ".")); return; }
       const com = await Promise.all(l.map(async i => [i, await situacaoDa(i).catch(() => "feita")])); for (const [i, s] of com) { if (s === "feita" && vistoPorTarefa[i.number] === "andando") { feliz(); avisar("Tarefa concluída: " + titular(i.title)); } vistoPorTarefa[i.number] = s; }
-      const bloco = (nome, x) => x.length ? [el("p", {class: "rotulo"}, nome), ...x.map(([i, s]) => el("button", {type: "button", class: "cartao", onclick: () => pTarefa(i, s)}, el("b", {}, i.title), el("small", {}, el("span", {class: "ponto " + SITUACAO[s][1]}), `${SITUACAO[s][0]}, ${quando(new Date(i.updated_at)).toLowerCase()}`)))] : [];
+      const bloco = (nome, x) => x.length ? [el("p", {class: "rotulo"}, nome), ...x.map(([i, s]) => el("button", {type: "button", class: "cartao", onclick: () => pTarefa(i, s)}, el("b", {}, i.title), el("small", {}, el("span", {class: "ponto " + SITUACAO[s][1]}), `${SITUACAO[s][0]}, ${quando(new Date(i.updated_at)).toLowerCase()}`, i.quem && CLASSE[i.quem] && el("span", {class: "etiqueta " + CLASSE[i.quem]}, i.quem) || "")))] : [];
       lista.replaceChildren(...bloco("Em andamento", com.filter(x => ["andando","espera","roteiro","audio"].includes(x[1]))), ...bloco("Resultados", com.filter(x => !["andando","espera","roteiro","audio"].includes(x[1])))); if (!com.length) lista.append(el("p", {class: "vazio"}, "Nenhuma tarefa ainda."));
       clearTimeout(relogioTarefas); if (com.some(x => ["andando","espera"].includes(x[1]))) relogioTarefas = setTimeout(() => paginaAberta === "Tarefas" && !document.hidden ? listar() : 0, 12000);
     };
@@ -1026,27 +1147,32 @@ function pTarefas() {
 function pTarefa(i, s) {
   abrirPagina("Tarefa", async m => {
     const estadoT = el("small", {}, el("span", {class: "ponto " + SITUACAO[s][1]}), SITUACAO[s][0]), falas = el("div"); m.append(el("button", {type: "button", class: "acao", style: "min-height:44px;color:var(--rosto)", onclick: pTarefas}, "Ver todas"), el("div", {class: "cartao", style: "margin-bottom:20px"}, el("b", {}, i.title), estadoT), falas);
-    let l; try { l = await hub(`/issues/${i.number}/comments?per_page=100`); } catch (e) { return falas.append(el("p", {class: "vazio"}, "Não abri: " + e.message + ".")); }
+    const tirar = el("button", {type: "button", class: "largo contorno perigo", style: "margin-top:32px"}, icone("lixo"), "Apagar tarefa");
+    tirar.onclick = async () => { if (["andando", "espera"].includes(s)) return avisar("Ainda está em andamento. Cancele antes de apagar."); if (!await perguntar("Apagar esta tarefa?", "Ela sai da lista. O áudio e o vídeo dela são apagados do GitHub.", "Apagar", true)) return; tirar.disabled = true;
+      try { if (acaoSup(i.body || i.title || "")) await apagarGuardado(i.number, "tudo"); else await hub("/issues/" + i.number, {corpo: {state: "closed"}, metodo: "PATCH"}); sumidas = [...sumidas, i.number].slice(-200); guardar("sumidas", sumidas); avisar("Tarefa apagada"); pTarefas(); } catch (e) { tirar.disabled = false; avisar("Não apaguei: " + e.message); } };
+    const esperaT = carga("Abrindo"); falas.append(esperaT);
+    let l; try { l = await hub(`/issues/${i.number}/comments?per_page=100`); esperaT.remove(); } catch (e) { esperaT.remove(); return falas.append(el("p", {class: "vazio"}, "Não abri: " + e.message + ".")); }
     if (!l.length) falas.append(el("p", {class: "vazio"}, s === "andando" ? "Ele está trabalhando nisso. O resultado aparece aqui." : "Ele ainda não começou."));
     for (const c of l) {
       if (c.user.type !== "Bot" && !c.body.includes(DO_CLAUDE)) { falas.append(el("div", {class: "dono"}, c.body.replace(/<!-- sup-base:\d+ -->/g,"").trim())); continue; }
-      const nota = (c.body.match(/<sub>([\s\S]*?)<\/sub>/) || [])[1], f = novaFala(); if (c.body.includes(DO_CLAUDE)) f.querySelector(".quem").textContent = lerSup(c, i.number)?.autor || "Claude";
-      terminar(f, {texto: c.body.replace(/<sub>[\s\S]*?<\/sub>|<!--[\s\S]*?-->/g, "").trim(), nota: nota?.replace(/<br>/g, "\n")}); const som = lerSup(c, i.number)?.som; if (som) tocador(f, som);
+      const nota = (c.body.match(/<sub>([\s\S]*?)<\/sub>/) || [])[1], f = novaFala(); if (c.body.includes(DO_CLAUDE)) assinar(f, lerSup(c, i.number)?.autor || "Claude");
+      terminar(f, {texto: c.body.replace(/<sub>[\s\S]*?<\/sub>|<!--[\s\S]*?-->/g, "").trim(), nota: nota?.replace(/<br>/g, "\n")}); const dado = lerSup(c, i.number); if (dado?.som) tocador(f, dado.som); if (dado?.video) telaVideo(f, dado.video);
       if (c.user.type === "Bot") for (const [r, t] of [["+1", "👍 Gostei"], ["-1", "👎 Não gostei"]]) { const b = el("button", {type: "button"}, t); b.onclick = async () => { try { await hub(`/issues/comments/${c.id}/reactions`, {corpo: {content: r}}); b.setAttribute("aria-pressed", "true"); avisar("Anotado. Ele aprende com isso."); } catch (e) { avisar("Não anotei: " + e.message); } }; f.querySelector(".gestos").append(b); }
       falas.append(f);
     }
     if (["roteiro","audio"].includes(s)) {
       const versao = lerSup(l.at(-1), i.number);
-      const ordem = (texto, classe) => { const b = el("button", {type:"button",class:"largo " + classe}, texto); b.onclick = async () => {
+      const ordem = (texto, nome, classe) => { const b = el("button", {type:"button",class:"largo " + classe}, nome); b.onclick = async () => {
         b.disabled = true;
         try { await hub("/issues/" + i.number + "/comments", {corpo:{body:texto + "\n\n<!-- sup-base:" + versao.fonte + " -->"}}); pTarefas(); }
         catch (e) { b.disabled = false; avisar(e.message); }
       }; return b; };
-      if (versao?.fase === "roteiro") m.append(ordem("Fazer o áudio", "cheio"), ordem("Pode produzir", "contorno"));
-      if (versao?.fase === "audio") m.append(ordem("Pode produzir", "cheio"));
+      if (versao?.fase === "roteiro") m.append(ordem("Faz o áudio", "Fazer o áudio", "de-claude"), ordem("Pode produzir", "Vídeo sem a minha voz", "de-chatgpt"));
+      if (versao?.fase === "audio") m.append(ordem("Pode produzir", "Fazer o vídeo", "de-chatgpt"));
     }
-    if (!["feita","roteiro","audio","previa","erro"].includes(s)) return; const mais = el("textarea", {class: "campo", id: "mudar", rows: 2, placeholder: "Pedir uma mudança", "aria-label": "Pedir uma mudança"});
-    const vai = el("button", {type: "button", class: "largo cheio", onclick: async () => { const t = limpar(mais.value.trim()); if (!t) return mais.focus(); vai.disabled = true; try { await hub(`/issues/${i.number}/comments`, {corpo: {body: t}}); avisar("Pedido enviado"); pTarefas(); } catch (e) { vai.disabled = false; avisar("Não enviei: " + e.message); } }}, "Enviar"); m.append(mais, vai);
+    if (s === "andando") falas.append(carga((i.quem || "Odin") + " está trabalhando nisso"));
+    if (!["feita","roteiro","audio","previa","erro"].includes(s)) return m.append(tirar); const mais = el("textarea", {class: "campo", id: "mudar", rows: 2, placeholder: "Pedir uma mudança", "aria-label": "Pedir uma mudança"});
+    const vai = el("button", {type: "button", class: "largo cheio", onclick: async () => { const t = limpar(mais.value.trim()); if (!t) return mais.focus(); vai.disabled = true; try { await hub(`/issues/${i.number}/comments`, {corpo: {body: t}}); avisar("Pedido enviado"); pTarefas(); } catch (e) { vai.disabled = false; avisar("Não enviei: " + e.message); } }}, "Enviar"); m.append(mais, vai, tirar);
   });
 }
 /* ---------- memória ---------- */
@@ -1096,6 +1222,7 @@ $("voz").addEventListener("close", () => { if (captura) { captura.cancelada = tr
 $("bVoz").hidden = !Rec;
 
 /* ================= começo ================= */
+if (!pegar("arrumado", false)) { for (const c of conversas) if (c.producoes?.length) arrumar(c, "SUPONHA!"); else if (/curiosidades/i.test(c.titulo)) arrumar(c, "Curiosidades"); salvar(); guardar("arrumado", true); }
 new Pulse($("avatar")); new Pulse($("avatarVoz")); aplicarCalmo();
 if (CASA === "github" && !cfg.tavily) $("cPesquisarDica").textContent = "Respostas com fontes da Wikipédia.";
 { const h = new Date().getHours(); $("saudacao").textContent = (h < 5 ? "Ainda acordado" : h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite") + ", Carloos" + (h < 5 ? "?" : "."); }
