@@ -407,7 +407,7 @@ function tirarHumor(t) {
 const palpite = t => /^\W*(erro meu|sinto muito|lamento)/i.test(t) ? "triste" : /haha|kkk/i.test(t) ? "rindo" : /\?\s*$/.test(t) ? "curioso" : /!/.test(t.slice(0, 160)) ? "feliz" : "neutro";
 const AQUI = {
   claude: "Agora você fala pela página de teste, onde quem te dá voz é o Claude. Aqui você conversa e, no modo Pesquisar, pesquisa. Você conhece o Carloos e os canais dele pela lista abaixo. As tarefas do GitHub ainda não chegam nesta página. Quando você escreve um roteiro com NARRAÇÃO, aparece embaixo o botão Narrar no ElevenLabs, que ele toca se quiser o áudio: você mesmo não gera áudio nem gasta crédito.",
-  github: "Agora você fala pelo site. Aqui você conversa e, no modo Pesquisar, pesquisa. Para trabalho pesado (roteiro, pesquisa longa, código), sugira o menu Tarefas. Áudio de roteiro só o Claude grava, com a voz do Carloos no ElevenLabs: ele pede com \"faz o áudio\" na tarefa do roteiro. Nunca diga que você gravou ou que está gravando."};
+  github: "Agora você fala pelo site. Aqui você conversa e, no modo Pesquisar, pesquisa. Para trabalho pesado (roteiro, pesquisa longa, código), sugira o menu Tarefas. Roteiro do SUPONHA! quem escreve é o Claude, não você: se ele quiser um, diga para mandar \"faz um roteiro sobre\" e o tema. Você só escreve se ele pedir o roteiro da IA grátis. Áudio de roteiro só o Claude grava, com a voz do Carloos no ElevenLabs: ele pede com \"faz o áudio\" na tarefa do roteiro. Nunca diga que você gravou ou que está gravando."};
 /* o que ele sabe do dono: na página de teste vem de sabe.json; no site, do GitHub, com a chave */
 let sabe = {fatos: [], skills: {}};
 const pronto = CASA === "claude" ? fetch("sabe.json").then(r => r.json()).then(d => sabe = d).catch(() => {}) : Promise.resolve();
@@ -416,6 +416,7 @@ async function receita(mensagens) {
   if (!/roteiro|narra[cç]|short|epis[oó]dio|gancho|suponha/i.test(t)) return "";
   const n = /curiosidade|meme|zoeira/i.test(t) && !/suponha/i.test(t) ? "roteiro-curiosidades" : "roteiro-suponha";
   if (!sabe.skills[n] && cfg.hub) try { sabe.skills[n] = (await hub(`/contents/skills/${n}/SKILL.md`, {cru: true})).replace(/^---[\s\S]*?---\s*/, ""); } catch {}
+  if (CASA === "github" && n === "roteiro-suponha" && !/gr[aá]tis/i.test(t)) return sabe.skills[n] ? "Use isto só como conhecimento do canal. Não escreva o roteiro: quem escreve é o Claude, quando ele manda \"faz um roteiro sobre\" e o tema.\n\n" + sabe.skills[n] : "";
   return sabe.skills[n] ? "SE ele pediu um roteiro ou uma mudança nele, siga esta receita ao pé da letra, entregue TODAS as partes com os títulos dela e ignore o limite de 4 frases. Se ele não deu tema, escolha um que o canal ainda não fez. Se ele só conversa sobre o canal, use como conhecimento.\n\n" + sabe.skills[n] : "";
 }
 const TRABALHO = /\b(canal|v[ií]deos?|roteiros?|shorts?|anime|tema|youtube|tiktok|narra[cç]|suponha|curiosidades|edi[cç][aã]o|t[ií]tulo|odin|skill|resposta|texto|personagem|poder|p[uú]blico)/i;
@@ -678,6 +679,8 @@ function acaoSup(texto, p) {
   if (p && /^(?:(?:sim|ok|aprovado|aprovo|gostei|o roteiro ta bom)[, ]+)?(?:(?:pode|agora) )?(?:(?:faz|faca|fazer|gera|gere|gerar|refaz|refaca|refazer|grava|grave|gravar|ajusta|ajuste|ajustar|arruma|arrume|corrige|corrija|muda|mude)\b.*\b(?:audio|narracao|voz)\b|(?:narra|narre|narrar)\b)/.test(t)) return "audio";
   if (p && comRoteiro(p) && /^(?:\/revisar|revisa|revise|refaz|refaca|troca|troque|altere|altera|ajusta|ajuste|muda|mude|corrija|corrige)\b/.test(t)) return "revisar";
   const m = /^\/(video|roteiro)\b/.exec(t) || /^(?:(?:ei |oi )?odin[ ,!]+)?(?:por favor[ ,]+)?(?:me )?(?:faca|faz|crie|cria|monte|monta|produza|produz|gere|gera|escreva|escreve|quero) (?:pra mim |para mim |ai )?(?:(?:um|o|meu|outro) )?(video|shorts?|roteiro)\b/.exec(t);
+  if (!m && /^(?:(?:ei |oi )?odin[ ,!]+)?(?:por favor[ ,]+)?(?:(?:bora|vamos|pode|agora|entao) )*(?:me )?(?:faca|faz|fazer|crie|cria|criar|monte|monta|montar|gere|gera|escreva|escreve|escrever|manda|mande|da|de|prepara|prepare|inventa|invente|bola|bole|quero|queria|preciso de)(?: (?:um|o|meu|outro|mais|novo|pra|para|mim|ai|bom|curto))* roteiro\b/.test(t))
+    return /\b(?:canal de curiosidades|curiosidades do mundo)\b/.test(t) ? "" : "roteiro";
   if (!m || /\b(?:canal de curiosidades|curiosidades do mundo)\b/.test(t)) return "";
   return m[1] === "roteiro" || /\b(?:aprovacao|aprovar|antes de produzir|so o roteiro|nao produza|nao produ[zai]r|nao renderize|nao faca o video|aguarde|espera meu ok)\b/.test(t) ? "roteiro" : "video";
 }
@@ -750,11 +753,12 @@ async function conferirSup(manual=false) {
       for (const x of l) {
         if (x.id <= p.cursor) continue;
         p.cursor = x.id;
-        if (x.user?.login === "github-actions[bot]" && x.body?.includes("Aguardando confirmação do ChatGPT")) {
-          p.destino = "ChatGPT";
+        const quem = x.user?.login !== "github-actions[bot]" ? null : /^(?:Roteiro|Áudio) pedido ao Claude/.test(x.body) ? "Claude" : x.body?.includes("Aguardando confirmação do ChatGPT") ? "ChatGPT" : null;
+        if (quem) {
+          p.destino = quem; const chamar = x.body.includes("diga ao Claude");
           const recibo = c.msgs.findLast(m => m.tarefa === p.n && m.fase === "fila");
           if (recibo) {
-            recibo.nota = "SUPONHA! · Tarefa #" + p.n + " · Enviada ao ChatGPT";
+            recibo.nota = "SUPONHA! · Tarefa #" + p.n + (chamar ? " · Diga ao Claude: pega as ordens do Odin" : quem === "Claude" ? " · O Claude está fazendo" : " · Enviada ao ChatGPT");
             if (c === conversa()) {
               const nota = document.querySelector('.sup-acoes[data-sup="' + p.n + '"]')?.closest(".fala")?.querySelector(".nota");
               if (nota) nota.textContent = recibo.nota;
@@ -825,7 +829,8 @@ async function situacaoSup(p) {
   }
   const bot = l.filter(x => x.user?.login === "github-actions[bot]" && (!p.cursor || x.id >= p.cursor)).at(-1);
   if (bot && /^(Não consegui|Sem roteiro|Pedido suspenso|Não há produção|Deu um erro)/.test(bot.body)) return resposta(bot.body + " " + link);
-  if (bot?.body.includes("para-claude") || /^Áudio (?:pedido|já)/.test(bot?.body || "")) return resposta("O áudio está na fila do Claude. Só ele grava com a sua voz. Para ele pegar agora, diga ao Claude: pega as ordens do Odin. " + link);
+  if (/^Áudio (?:pedido|já)/.test(bot?.body || "")) return resposta(bot.body.includes("diga ao Claude") ? "O áudio está na fila do Claude. Só ele grava com a sua voz. Para ele pegar agora, diga ao Claude: pega as ordens do Odin. " + link : "O Claude já foi chamado e está fazendo o áudio. " + link);
+  if (/^Roteiro pedido ao Claude/.test(bot?.body || "")) return resposta("O Claude está escrevendo o roteiro agora. Se ele não entregar em 5 minutos, eu passo para o ChatGPT. " + link);
   if (p.destino === "ChatGPT" || bot?.body.includes("Aguardando confirmação do ChatGPT"))
     return resposta("O Odin encaminhou este pedido ao ChatGPT. Ainda não chegou a resposta. " + link);
   return resposta("O pedido está registrado. Ainda não há confirmação de quem vai responder. " + link);
@@ -854,7 +859,7 @@ async function enviarSup(c, texto, escolhido) {
     (c.producoes ||= []).push(job);
   }
   salvar(); agendarSup();
-  const resposta = {audio:"Pedi o áudio ao Claude, com a sua voz do ElevenLabs, em 1 geração. Para ele pegar agora, diga ao Claude: pega as ordens do Odin. O tocador aparece aqui.", video:"Vídeo solicitado. Vou trazer a prévia ou a entrega aqui.", roteiro:"Pedi o roteiro. A produção só começa depois da sua aprovação.", revisar:"Pedi uma nova versão. A anterior ficou suspensa.", produzir:"Aprovação enviada. Vou acompanhar a produção aqui.", cancelar:"Pedi o cancelamento. Aguarde a confirmação.", teste:"Teste enviado. Aguardando o recibo do ChatGPT."};
+  const resposta = {audio:"Pedi o áudio ao Claude, com a sua voz do ElevenLabs, em 1 geração. O tocador aparece aqui.", video:"Vídeo solicitado. Vou trazer a prévia ou a entrega aqui.", roteiro:"Pedi o roteiro. A produção só começa depois da sua aprovação.", revisar:"Pedi uma nova versão. A anterior ficou suspensa.", produzir:"Aprovação enviada. Vou acompanhar a produção aqui.", cancelar:"Pedi o cancelamento. Aguarde a confirmação.", teste:"Teste enviado. Aguardando o recibo do ChatGPT."};
   return {texto:resposta[acao], tarefa:job.n, fase:"fila", nota:"SUPONHA! · Tarefa #" + job.n};
 }
 document.addEventListener("visibilitychange", () => !document.hidden && agendarSup(300));
