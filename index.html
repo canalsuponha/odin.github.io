@@ -172,6 +172,9 @@ label.nome{display:block;font-size:14px;font-weight:600;margin:16px 0 6px}label.
 .filme{grid-column:1/-1;margin-top:12px}.filme video{display:block;width:100%;max-height:72vh;border-radius:16px;background:#000}.filme .mais{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.filme .mais>*{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;border-radius:13px;border:1px solid var(--linha);color:var(--rosto);font-size:14px;text-decoration:none}.filme .largo{margin:0}
 .pastas{display:flex;gap:8px;overflow-x:auto;margin:16px -20px 0;padding:0 20px 4px;scrollbar-width:none}.pastas button{flex:none;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--linha);color:var(--suave);font-size:14px;font-weight:600}.pastas [aria-pressed=true]{background:var(--bolha);color:var(--rosto);border-color:var(--borda)}
 .folha{max-height:86dvh;overflow-y:auto}
+.escolhas{grid-column:2;display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.escolhas button{min-height:44px;padding:8px 16px;border-radius:22px;background:var(--bolha);border:1px solid var(--borda);color:var(--rosto);font-size:15px;font-weight:600;text-align:left}.escolhas button:active{transform:scale(.97)}.escolhas button:disabled{opacity:.45}
+.enviada{display:block;text-align:right;font-size:12px;color:var(--suave);margin:-14px 2px 20px}
+.esperando.papo{margin:0 0 20px}
 </style>
 </head>
 <body class="casa">
@@ -432,7 +435,7 @@ function tirarHumor(t) {
 const palpite = t => /^\W*(erro meu|sinto muito|lamento)/i.test(t) ? "triste" : /haha|kkk/i.test(t) ? "rindo" : /\?\s*$/.test(t) ? "curioso" : /!/.test(t.slice(0, 160)) ? "feliz" : "neutro";
 const AQUI = {
   claude: "Agora você fala pela página de teste, onde quem te dá voz é o Claude. Aqui você conversa e, no modo Pesquisar, pesquisa. Você conhece o Carloos e os canais dele pela lista abaixo. As tarefas do GitHub ainda não chegam nesta página. Quando você escreve um roteiro com NARRAÇÃO, aparece embaixo o botão Narrar no ElevenLabs, que ele toca se quiser o áudio: você mesmo não gera áudio nem gasta crédito.",
-  github: "Agora você fala pelo site. Aqui você conversa e, no modo Pesquisar, pesquisa. Para trabalho pesado (roteiro, pesquisa longa, código), sugira o menu Tarefas. Roteiro do SUPONHA! quem escreve é o Claude, não você: se ele quiser um, diga para mandar \"faz um roteiro sobre\" e o tema. Você só escreve se ele pedir o roteiro da IA grátis. Áudio de roteiro só o Claude grava, com a voz do Carloos no ElevenLabs: ele pede com \"faz o áudio\" na tarefa do roteiro. Nunca diga que você gravou ou que está gravando."};
+  github: "Você é a IA grátis do site, e não consegue falar com o Claude, com o ChatGPT nem avisar ninguém. Nunca diga que vai perguntar, enviar, consultar ou fazer algo depois. Se precisar do Claude, diga para trocar em Ajustes, Respostas básicas. Quando ele precisar escolher ou confirmar, termine com uma linha [[Opção 1 | Opção 2]], que vira botão. Agora você fala pelo site. Aqui você conversa e, no modo Pesquisar, pesquisa. Para trabalho pesado (roteiro, pesquisa longa, código), sugira o menu Tarefas. Roteiro do SUPONHA! quem escreve é o Claude, não você: se ele quiser um, diga para mandar \"faz um roteiro sobre\" e o tema. Você só escreve se ele pedir o roteiro da IA grátis. Áudio de roteiro só o Claude grava, com a voz do Carloos no ElevenLabs: ele pede com \"faz o áudio\" na tarefa do roteiro. Nunca diga que você gravou ou que está gravando."};
 /* o que ele sabe do dono: na página de teste vem de sabe.json; no site, do GitHub, com a chave */
 let sabe = {fatos: [], skills: {}};
 const pronto = CASA === "claude" ? fetch("sabe.json").then(r => r.json()).then(d => sabe = d).catch(() => {}) : Promise.resolve();
@@ -546,7 +549,7 @@ const REPO = () => cfg.repo || "canalsuponha/Odin";
 async function hub(caminho, op = {}) {
   const r = await fetch(`https://api.github.com/repos/${REPO()}${caminho}`, {method: op.metodo || (op.corpo ? "POST" : "GET"), cache: "no-store", headers: {authorization: "Bearer " + cfg.hub, accept: op.cru ? "application/vnd.github.raw+json" : "application/vnd.github+json"}, body: op.corpo ? JSON.stringify(op.corpo) : undefined});
   if (!r.ok) throw new Error({401: "a chave do GitHub foi recusada", 403: "a chave do GitHub não tem permissão para isso", 404: "não achei o repositório " + REPO() + " com essa chave"}[r.status] || "o GitHub respondeu erro " + r.status);
-  return op.cru ? r.text() : r.json();
+  return op.cru ? r.text() : r.status === 204 ? null : r.json();
 }
 async function lerCerebro() {
   if (!cfg.hub) { cerebro = null; guardar("cerebro", null); return; }
@@ -614,15 +617,24 @@ function cartaoFontes(fontes) {
   return c;
 }
 function novaFala() { const c = el("div", {class: "corpo"}); const f = el("article", {class: "fala"}, el("span", {class: "selo"}, icone("rosto")), el("span", {class: "quem"}, "Odin"), c); f.corpo = c; return f; }
+/* [[Sim | Não]] no fim da resposta vira botão: ele toca em vez de digitar */
+const BOTOES = /\n*\s*\[\[([^\[\]\n]{1,400})\]\]\s*$/;
+const semBotoes = x => x.replace(BOTOES, "").trim();
+function escolhas(f, m) {
+  const l = BOTOES.exec(m.texto)?.[1].split("|").map(x => x.trim()).filter(Boolean).slice(0, 4); if (!l?.length || !f.closest("#conversa")) return;
+  const caixa = el("div", {class: "escolhas"}, ...l.map(x => el("button", {type: "button", onclick: async () => { if (ocupado) return avisar("Espere a resposta terminar."); caixa.remove(); await mandar(x); }}, x.replace(/^\/lembrar /, "Lembrar: ")))); f.append(caixa);
+}
 function terminar(f, m) {
+  const inteiro = m; if (BOTOES.test(m.texto)) m = {...m, texto: semBotoes(m.texto)};
   f.classList.add("pronta"); const fontes = m.fontes?.map(x => ({url: x.url, titulo: x.titulo || x.title || x.url})); desenhar(f.corpo, m.texto, fontes);
   if (m.nota) f.corpo.append(el("p", {class: "nota"}, m.nota)); if (fontes?.length) f.append(cartaoFontes(fontes));
-  const g = el("div", {class: "gestos"}, botaoCopiar(m.texto)); if (Som.tem()) g.append(botaoOuvir(m.texto)); f.append(g); narrador(f, m); painelSup(f, m);
+  const g = el("div", {class: "gestos"}, botaoCopiar(m.texto)); if (Som.tem()) g.append(botaoOuvir(m.texto)); f.append(g); narrador(f, m); if (m.autor && !m.tarefa) assinar(f, m.autor); painelSup(f, m); if (m === inteiro) return;
+  requestAnimationFrame(() => { const c = conversa(); if (c?.msgs.at(-1) === inteiro && f.isConnected) escolhas(f, inteiro); });
 }
 function mostrar(m) { const d = m.de === "dono" ? el("div", {class: "dono"}, m.texto) : novaFala(); $("conversa").append(d); if (m.de !== "dono") terminar(d, m); return d; }
 function abrirConversa() {
   const c = conversa(); $("conversa").replaceChildren(); corpo.classList.toggle("casa", !c?.msgs.length); $("inicio").hidden = !!c?.msgs.length; $("bOpcoes").hidden = !c?.msgs.length;
-  c?.producoes?.forEach(p => delete p.lendo); agendarSup(800); c?.msgs.forEach(mostrar); $("texto").value = pegar("rascunho." + (atual || "novo"), ""); crescer(); requestAnimationFrame(() => descer(true)); marcar("error", false);
+  c?.producoes?.forEach(p => delete p.lendo); agendarSup(800); c?.msgs.forEach(mostrar); pintarPapo(c); agendarPapo(300); $("texto").value = pegar("rascunho." + (atual || "novo"), ""); crescer(); requestAnimationFrame(() => descer(true)); marcar("error", false);
 }
 const pertoDoFim = () => $("tela").scrollHeight - $("tela").scrollTop - $("tela").clientHeight < 120;
 function descer(forcar) { if (forcar || pertoDoFim()) { $("tela").scrollTop = 1e9; $("novas").hidden = true; } else if (!corpo.classList.contains("casa")) $("novas").hidden = false; }
@@ -703,8 +715,8 @@ function acaoSup(texto, p) {
   if (p && /^(?:\/cancelar|cancelar|cancela|cancela o video|cancelar producao)$/.test(t)) return "cancelar";
   if (p && /^(?:(?:sim|ok|aprovado|aprovo|gostei|o roteiro ta bom)[, ]+)?(?:(?:pode|agora) )?(?:(?:faz|faca|fazer|gera|gere|gerar|refaz|refaca|refazer|grava|grave|gravar|ajusta|ajuste|ajustar|arruma|arrume|corrige|corrija|muda|mude)\b.*\b(?:audio|narracao|voz)\b|(?:narra|narre|narrar)\b)/.test(t)) return "audio";
   if (p && comRoteiro(p) && /^(?:\/revisar|revisa|revise|refaz|refaca|troca|troque|altere|altera|ajusta|ajuste|muda|mude|corrija|corrige)\b/.test(t)) return "revisar";
-  const m = /^\/(video|roteiro)\b/.exec(t) || /^(?:(?:ei |oi )?odin[ ,!]+)?(?:por favor[ ,]+)?(?:me )?(?:faca|faz|crie|cria|monte|monta|produza|produz|gere|gera|escreva|escreve|quero) (?:pra mim |para mim |ai )?(?:(?:um|o|meu|outro) )?(video|shorts?|roteiro)\b/.exec(t);
-  if (!m && /^(?:(?:ei |oi )?odin[ ,!]+)?(?:por favor[ ,]+)?(?:(?:bora|vamos|pode|agora|entao) )*(?:me )?(?:faca|faz|fazer|crie|cria|criar|monte|monta|montar|gere|gera|escreva|escreve|escrever|manda|mande|da|de|prepara|prepare|inventa|invente|bola|bole|quero|queria|preciso de)(?: (?:um|o|meu|outro|mais|novo|pra|para|mim|ai|bom|curto))* roteiro\b/.test(t))
+  const m = /^\/(video|roteiro)\b/.exec(t) || /^(?:(?:ei |oi |e ai |eai |fala |opa |salve )?odin[ ,!]+)?(?:por favor[ ,]+)?(?:me )?(?:faca|faz|crie|cria|monte|monta|produza|produz|gere|gera|escreva|escreve|quero) (?:pra mim |para mim |ai )?(?:(?:um|o|meu|outro) )?(video|shorts?|roteiro)\b/.exec(t);
+  if (!m && /^(?:(?:ei |oi |e ai |eai |fala |opa |salve )?odin[ ,!]+)?(?:por favor[ ,]+)?(?:(?:bora|vamos|pode|agora|entao) )*(?:me )?(?:faca|faz|fazer|crie|cria|criar|monte|monta|montar|gere|gera|escreva|escreve|escrever|manda|mande|da|de|prepara|prepare|inventa|invente|bola|bole|quero|queria|preciso de)(?: (?:um|o|meu|outro|mais|novo|pra|para|mim|ai|bom|curto))* roteiro\b/.test(t))
     return /\b(?:canal de curiosidades|curiosidades do mundo)\b/.test(t) ? "" : "roteiro";
   if (!m || /\b(?:canal de curiosidades|curiosidades do mundo)\b/.test(t)) return "";
   return m[1] === "roteiro" || /\b(?:aprovacao|aprovar|antes de produzir|so o roteiro|nao produza|nao produ[zai]r|nao renderize|nao faca o video|aguarde|espera meu ok)\b/.test(t) ? "roteiro" : "video";
@@ -796,6 +808,73 @@ function telaVideo(alvo, base, texto = "") {
     };
   }).catch(e => caixa.replaceChildren(el("p", {class: "ajuda"}, "Vídeo indisponível: " + e.message + "."), el("div", {class: "mais"}, linkOriginal(reserva))));
 }
+/* ================= conversa com o Claude =================
+   Cada conversa é uma tarefa privada. A primeira mensagem acorda o Claude; enquanto ele está acordado, responde direto.
+   Nada aqui finge: "enviada", "leu" e "respondeu" só aparecem quando o GitHub confirma. */
+const comClaude = () => CASA === "github" && cfg.cerebro !== "gratis";
+let timerPapo, lendoPapo = false; const vozes = new Map();
+const FASES = {enviando: ["Enviando", "Ainda não saiu do seu celular."], chamando: ["Acordando o Claude", "Enviada. A primeira resposta leva até 1 minuto. Depois fica mais rápido."], leu: ["Claude leu e está respondendo", "Pode sair daqui, a resposta aparece nesta conversa."]};
+function pintarPapo(c) {
+  document.querySelector("#conversa .papo")?.remove(); const e = c?.espera, aqui = c && c === conversa(); if (aqui || !c) marcarPapo(!!e && !e.erro); if (!e || !aqui) return;
+  if (e.erro) { $("conversa").append(el("div", {class: "falha papo", role: "alert"}, el("p", {}, e.erro), el("div", {style: "display:flex;gap:20px;flex-wrap:wrap"}, el("button", {type: "button", onclick: () => insistir(c)}, "Tentar de novo"), el("button", {type: "button", onclick: () => soDessaVez(c)}, "Usar IA grátis só nesta")))); return; }
+  const [t, d] = FASES[e.fase]; $("conversa").append(el("div", {class: "esperando de-claude papo", role: "status"}, el("div", {class: "alto"}, el("span", {}, t), el("span", {class: "desde", "data-desde": e.desde, "aria-hidden": "true"}, passouDe(Date.now() - e.desde))), el("div", {class: "barra"}, el("i")), el("p", {class: "ajuda", style: "margin:0"}, d)));
+}
+let pensandoPapo = false; function marcarPapo(on) { if (on === pensandoPapo) return; pensandoPapo = on; marcar("think", on, on ? "Claude está pensando" : undefined); }
+function agendarPapo(ms = 3000) { clearTimeout(timerPapo); if (comClaude() || conversas.some(c => c.espera && !c.espera.erro)) if (!document.hidden && conversas.some(c => c.espera && !c.espera.erro)) timerPapo = setTimeout(olharPapo, ms); }
+function falhou(c, texto) { c.espera.erro = texto; salvar(); pintarPapo(c); vozes.get(c)?.(null); vozes.delete(c); }
+async function enviarPapo(c, texto, pesquisar) {
+  if (!cfg.hub) throw new Error("para o Claude responder, ligue o cérebro no GitHub em Ajustes, Chaves");
+  if (texto.includes("<!--")) throw new Error("a mensagem tem uma marca interna");
+  const e = c.espera = {fase: "enviando", desde: Date.now(), texto, pesquisar}; salvar(); pintarPapo(c); descer(true);
+  const corpoMsg = texto + (pesquisar ? "\n\n<!-- pesquisar -->" : "");
+  try {
+    if (c.papo) e.id = (await hub(`/issues/${c.papo}/comments`, {corpo: {body: corpoMsg}})).id;
+    else {
+      const repo = await hub(""); if (!repo.private) throw new Error("o repositório do Odin não está privado");
+      const antes = c.msgs.slice(0, -1).filter(m => m.texto).slice(-10).map(m => (m.de === "dono" ? "Carloos: " : "Odin: ") + semBotoes(m.texto).replace(/<!--[\s\S]*?-->/g, "").slice(0, 3000)).join("\n\n");
+      const i = await hub("/issues", {corpo: {title: "Odin: conversa · " + titular(texto), body: "<!-- papo -->\n" + (antes ? "Antes desta mensagem, nesta conversa:\n\n" + antes + "\n\n=== Mensagem nova ===\n\n" : "") + corpoMsg}});
+      c.papo = i.number; e.id = i.id; e.primeira = true;
+    }
+    e.fase = "chamando"; e.desde = Date.now(); salvar(); pintarPapo(c); descer(true); agendarPapo(1500);
+  } catch (x) { if (e.id) throw x; falhou(c, "Não enviei: " + x.message + "."); }
+}
+async function olharPapo() {
+  if (lendoPapo) return; lendoPapo = true;
+  try {
+    for (const c of conversas.filter(c => c.espera?.id && !c.espera.erro)) {
+      const e = c.espera, i = await hub("/issues/" + c.papo), total = i.comments, l = total ? await hub(`/issues/${c.papo}/comments?per_page=100&page=${Math.ceil(total / 100)}`) : [];
+      if (total > 100 && total % 100 && total % 100 < 6) l.unshift(...await hub(`/issues/${c.papo}/comments?per_page=100&page=${Math.floor(total / 100)}`));
+      if (c.espera !== e) continue;
+      for (const x of l) {
+        if (x.id <= (c.papoVisto || 0) || x.user?.login !== REPO().split("/")[0]) continue; const m = /^<!-- claude -->\r?\n<!-- papo:(\d+) -->\r?\n/.exec(x.body || ""); if (!m) continue; c.papoVisto = x.id;
+        const prod = /<!-- producao:(\d+):(\d+) -->/.exec(x.body), dito = x.body.slice(m[0].length).replace(/<!--[\s\S]*?-->\n?/g, "").replace(/\s*---\s*_Generated by \[Claude Code\]\([^)]*\)_\s*$/, "").trim(), msg = {de: "odin", texto: dito, autor: "Claude"};
+        if (prod) { arrumar(c, "SUPONHA!"); (c.producoes ||= []).push({n: +prod[1], fase: "roteiro", fonte: prod[2], fonteEsperada: +prod[2], cursor: 0, acao: "roteiro", destino: "Claude", em: Date.now()}); Object.assign(msg, {tarefa: +prod[1], fase: "roteiro", fonte: prod[2], nota: "SUPONHA! · Tarefa #" + prod[1]}); const nome = /T[ÍI]TULO:\**\s*(.+)/i.exec(dito)?.[1]; if (nome && !c.tituloManual) c.titulo = titular(nome); }
+        c.msgs.push(msg); c.em = Date.now(); if (m[1] === String(e.id)) c.espera = null; salvar();
+        if (c === conversa()) { const perto = pertoDoFim(); mostrar(msg); pintarPapo(c); descer(perto); sentir(palpite(dito)); if (cfg.voz && !vozes.has(c)) Som.falar(semBotoes(dito), null); } else avisar("O Claude respondeu em: " + c.titulo);
+        if (!c.espera) { vozes.get(c)?.(semBotoes(dito)); vozes.delete(c); }
+      }
+      if (c.espera !== e) continue;
+      const ruim = l.find(x => x.id > (c.papoVisto || 0) && (e.primeira || x.id > e.id) && x.user?.type === "Bot" && x.body?.includes("papo-erro")); if (ruim) { c.papoVisto = ruim.id; falhou(c, "Não consegui acordar o Claude. Pode ser o limite do seu plano ou a chave da tarefa."); continue; }
+      const passou = Date.now() - e.desde, olhos = e.primeira ? i.reactions?.eyes : l.find(x => x.id === e.id)?.reactions?.eyes;
+      if (olhos && e.fase !== "leu") { e.fase = "leu"; salvar(); pintarPapo(c); }
+      if (!olhos && !e.chamou && passou > 25000 && i.labels?.some(x => x.name === "claude-acordado")) { e.chamou = true; salvar(); await acordarClaude(c); }   // a etiqueta ficou, mas ele dormiu
+      else if (passou > (olhos ? 420000 : 180000)) falhou(c, olhos ? "O Claude leu, mas não respondeu em 7 minutos." : "Sua mensagem foi enviada, mas o Claude não acordou em 3 minutos.");
+    }
+  } catch (x) { if (!navigator.onLine) avisar("Sem internet. Continuo quando voltar."); }
+  finally { lendoPapo = false; agendarPapo(); }
+}
+async function acordarClaude(c) { await hub(`/issues/${c.papo}/labels/claude-acordado`, {metodo: "DELETE"}).catch(() => {}); await hub(`/issues/${c.papo}/comments`, {corpo: {body: "/chamar"}}); }
+async function insistir(c) { const e = c.espera; if (!e.id) return enviarPapo(c, e.texto, e.pesquisar); Object.assign(e, {erro: null, fase: "chamando", desde: Date.now(), chamou: true}); salvar(); pintarPapo(c); try { await acordarClaude(c); agendarPapo(); } catch (x) { falhou(c, "Não consegui chamar: " + x.message + "."); } }
+async function soDessaVez(c) {
+  const e = c.espera; c.espera = null; pintarPapo(c); const f = novaFala(); f.corpo.append(carga("IA grátis respondendo")); $("conversa").append(f); descer(true);
+  try { const r = await peloSite(c.msgs.slice(-8).map(m => ({role: m.de === "dono" ? "user" : "assistant", content: m.texto.slice(0, 4000)})), {pesquisar: e.pesquisar, aoVivo: () => {}}); const m = {de: "odin", texto: tirarHumor(r.texto).texto.trim(), nota: "Respondida pela IA grátis"}; c.msgs.push(m); f.remove(); mostrar(m); } catch (x) { f.remove(); c.espera = {...e, erro: "A IA grátis também falhou: " + x.message + "."}; pintarPapo(c); }
+  salvar();
+}
+async function esquecerPapo(n) {                     // apaga também o que ficou no GitHub
+  await hub("/issues/" + n, {metodo: "PATCH", corpo: {title: "Odin: conversa apagada", body: "Apagada pelo dono.", state: "closed"}});
+  for (let i = 0; i < 10; i++) { const l = await hub(`/issues/${n}/comments?per_page=100`); if (!l.length) return; for (const x of l) await hub("/issues/comments/" + x.id, {metodo: "DELETE"}); }
+}
+document.addEventListener("visibilitychange", () => { if (!document.hidden) agendarPapo(200); });
 let timerSup;
 function agendarSup(ms=3200) {
   clearTimeout(timerSup);
@@ -950,8 +1029,13 @@ async function mandar(bruto, porVoz = false, escolhido = null) {
     const msgs = c.msgs.filter(h => !h.tarefa && !h.pedidoSup && !h.informeSup).slice(-10).map((h, i, l) => ({role: h.de === "dono" ? "user" : "assistant", content: h.texto.slice(0, i > l.length - 4 ? 6000 : 900)}));
     const sup = CASA === "github" && !pesquisar ? await enviarSup(c, texto, escolhido) : null;
     if (sup) minha.pedidoSup = true;
+    if (!sup && comClaude()) {
+      const lembrar = /^\/(?:lembrar|esquecer)\s+\S/.test(texto); if (lembrar) { if (!cfg.hub) throw new Error("a memória depende do GitHub, em Ajustes"); await ordenar(texto); resposta = {de: "odin", texto: "Pedido de memória enviado. Aparece em Memória em 1 minuto."}; }
+      else { f.remove(); await enviarPapo(c, texto, pesquisar); }
+    } else {
     const r = sup || await responder(msgs, {pesquisar, aoVivo, sinal: parar.signal}); if (parar.signal.aborted && !sup) throw 0;
     if (r.ia) guardar("ultimaIA", r.ia); const lido = tirarHumor(r.texto); if (!lido.texto.trim()) throw new Error("a resposta veio vazia"); sentir(sentiu || lido.humor || palpite(lido.texto)); resposta = {de: "odin", ...(sup || {}), texto: lido.texto.trim(), ...(r.fontes?.length ? {fontes: r.fontes} : {})};
+    }
   } catch (e) {
     if (parar.signal.aborted) { if (ultimo.trim()) resposta = {de: "odin", texto: ultimo.trim(), nota: "Você parou esta resposta no meio."}; else { c.msgs.pop(); f.remove(); balao.remove(); if (!$("texto").value) { $("texto").value = texto; crescer(); } } }
     else { c.msgs.pop(); f.remove(); marcar("error", true); guardar("rascunho." + (c.msgs.length ? c.id : "novo"), texto); const falha = el("div", {class: "falha"}, el("p", {}, `${pesquisar ? "Não consegui pesquisar" : "Não consegui responder"}: ${e.message}.`), el("button", {type: "button", onclick: () => mandar(texto, porVoz)}, "Tentar novamente")); if (atual === c.id) $("conversa").append(falha); }
@@ -959,7 +1043,8 @@ async function mandar(bruto, porVoz = false, escolhido = null) {
   cancelAnimationFrame(pintar); marcar("think", false); marcar("search", false); ocupado = null; botaoEnviar();
   if (resposta) { c.msgs.push(resposta); c.em = Date.now(); const perto = pertoDoFim(); terminar(f, resposta); if (atual === c.id) descer(perto); if (cfg.voz && !porVoz && !parar.signal.aborted) Som.falar(resposta.texto, null); }
   if (!c.msgs.length) { conversas = conversas.filter(x => x !== c); if (atual === c.id) atual = null; if (!document.querySelector(".falha")) { const t = $("texto").value; salvar(); abrirConversa(); $("texto").value = t; crescer(); } }
-  salvar(); if (resposta && cfg.hub && !resposta.tarefa && !resposta.informeSup) anotarNaSala(texto, resposta.texto).catch(e => avisar("Não anotei na sala: " + e.message)); return resposta?.texto || null;
+  salvar(); if (resposta && cfg.hub && !resposta.tarefa && !resposta.informeSup) anotarNaSala(texto, resposta.texto).catch(e => avisar("Não anotei na sala: " + e.message));
+  if (!resposta && c.espera && !c.espera.erro) { pensandoPapo = false; pintarPapo(c); return porVoz ? new Promise(ok => vozes.set(c, ok)) : null; } return resposta?.texto ? semBotoes(resposta.texto) : null;
 }
 function botaoEnviar() { const b = $("enviar"); b.setAttribute("aria-label", ocupado ? "Parar" : "Enviar"); b.replaceChildren(icone(ocupado ? "parar" : "subir")); }
 const crescer = () => { const t = $("texto"); t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; };
@@ -1002,7 +1087,7 @@ function opcoesPasta(p) {
   const f = $("folha");
   f.replaceChildren(el("h2", {}, p.nome), acaoFolha("lapis", "Renomear pasta", () => pedirNome("Renomear pasta", p.nome, n => { p.nome = n; guardar("pastas", pastas); refazer(); })),
     acaoFolha("lixo", "Apagar só a pasta", async () => { if (!await perguntar("Apagar a pasta?", "As conversas dela continuam em Todas.", "Apagar", true)) return; tirarPasta(p); }),
-    acaoFolha("lixo", "Apagar a pasta e as conversas", async () => { const n = conversas.filter(c => c.pasta === p.id).length; if (!await perguntar("Apagar tudo?", `A pasta e ${n} ${n === 1 ? "conversa" : "conversas"} saem deste aparelho. Não dá para desfazer.`, "Apagar", true)) return; if (ocupado && conversa()?.pasta === p.id) ocupado.abort(); conversas = conversas.filter(c => c.pasta !== p.id); if (!conversa()) atual = null; tirarPasta(p); abrirConversa(); })); f.showModal();
+    acaoFolha("lixo", "Apagar a pasta e as conversas", async () => { const n = conversas.filter(c => c.pasta === p.id).length; if (!await perguntar("Apagar tudo?", `A pasta e ${n} ${n === 1 ? "conversa" : "conversas"} saem deste aparelho. Não dá para desfazer.`, "Apagar", true)) return; if (ocupado && conversa()?.pasta === p.id) ocupado.abort(); for (const c of conversas) if (c.pasta === p.id && c.papo && cfg.hub) esquecerPapo(c.papo).catch(() => {}); conversas = conversas.filter(c => c.pasta !== p.id); if (!conversa()) atual = null; tirarPasta(p); abrirConversa(); })); f.showModal();
 }
 function tirarPasta(p) { for (const c of conversas) if (c.pasta === p.id) { c.pasta = null; c.pastaManual = true; } pastas = pastas.filter(x => x !== p); guardar("pastas", pastas); pastaAberta = null; salvar(); refazer(); avisar("Pasta apagada"); }
 function renomear(c) {
@@ -1011,7 +1096,7 @@ function renomear(c) {
 }
 async function apagar(c) {
   if (!await perguntar("Apagar esta conversa?", c.producoes?.length ? "Não dá para desfazer. Os áudios e vídeos dela continuam no menu Vídeos." : "Não dá para desfazer.", "Apagar", true)) return;
-  if (ocupado && c.id === atual) ocupado.abort(); conversas = conversas.filter(x => x !== c); guardar("rascunho." + c.id, null); if (atual === c.id) atual = null; salvar(); abrirConversa(); avisar("Conversa apagada"); refazer();
+  if (ocupado && c.id === atual) ocupado.abort(); conversas = conversas.filter(x => x !== c); if (c.papo && cfg.hub) esquecerPapo(c.papo).catch(e => avisar("Apaguei aqui, mas não tudo no GitHub: " + e.message)); guardar("rascunho." + c.id, null); if (atual === c.id) atual = null; salvar(); abrirConversa(); avisar("Conversa apagada"); refazer();
 }
 function novaConversa() { if (ocupado) return avisar("Espere a resposta terminar, ou toque em parar."); atual = null; guardar("atual", null); abrirConversa(); fechar($("pagina")); fechar($("menu")); $("texto").focus(); }
 $("bOpcoes").onclick = () => conversa() && opcoes(conversa());
@@ -1030,7 +1115,7 @@ function pConversas() {
     const listar = () => {
       fila.replaceChildren(botao(null, "Todas"), ...pastas.map(p => botao(p.id, `${p.nome} ${conversas.filter(c => c.pasta === p.id).length}`)), el("button", {type: "button", onclick: () => pedirNome("Nova pasta", "", n => { pastaAberta = pastaDe(n); pConversas(); })}, "+ Pasta"));
       const q = busca.value.trim().toLowerCase(), p = pastas.find(x => x.id === pastaAberta), achadas = conversas.filter(c => (!p || c.pasta === p.id) && (!q || c.titulo.toLowerCase().includes(q) || c.msgs.some(x => x.texto.toLowerCase().includes(q)))), hoje = new Date().toDateString(), nova = c => new Date(c.em).toDateString() === hoje;
-      const linha = c => { const trab = c.producoes?.find(pendenteSup), casa = !p && pastas.find(x => x.id === c.pasta)?.nome; return el("div", {class: "item"}, el("span", {class: "bola", style: "flex:none"}, icone(c.fixa ? "pino" : c.producoes?.length ? "video" : "chat")), el("button", {type: "button", class: "abre", onclick: () => { if (ocupado) return avisar("Espere a resposta terminar, ou toque em parar."); atual = c.id; guardar("atual", atual); abrirConversa(); fechar($("pagina")); }}, el("b", {}, c.titulo), el("small", {}, trab ? el("span", {class: "etiqueta " + (CLASSE[trab.destino] || "")}, (trab.destino || "Odin") + " trabalhando") : [quando(c.em), casa].filter(Boolean).join(", "))), el("button", {type: "button", class: "redondo", "aria-label": "Opções de " + c.titulo, onclick: () => opcoes(c)}, icone("mais"))); };
+      const linha = c => { const trab = c.espera && !c.espera.erro ? {destino: "Claude"} : c.producoes?.find(pendenteSup), casa = !p && pastas.find(x => x.id === c.pasta)?.nome; return el("div", {class: "item"}, el("span", {class: "bola", style: "flex:none"}, icone(c.fixa ? "pino" : c.producoes?.length ? "video" : "chat")), el("button", {type: "button", class: "abre", onclick: () => { if (ocupado) return avisar("Espere a resposta terminar, ou toque em parar."); atual = c.id; guardar("atual", atual); abrirConversa(); fechar($("pagina")); }}, el("b", {}, c.titulo), el("small", {}, trab ? el("span", {class: "etiqueta " + (CLASSE[trab.destino] || "")}, (trab.destino || "Odin") + " trabalhando") : [quando(c.em), casa].filter(Boolean).join(", "))), el("button", {type: "button", class: "redondo", "aria-label": "Opções de " + c.titulo, onclick: () => opcoes(c)}, icone("mais"))); };
       const bloco = (nome, l) => l.length ? [el("p", {class: "rotulo"}, nome), ...l.map(linha)] : [];
       lista.replaceChildren(...(p ? [el("button", {type: "button", class: "acao", style: "min-height:44px;margin-top:8px;color:var(--rosto);font-size:14px", onclick: () => opcoesPasta(p)}, "Opções da pasta")] : []), ...bloco("Fixadas", achadas.filter(c => c.fixa)), ...bloco("Hoje", achadas.filter(c => !c.fixa && nova(c))), ...bloco("Anteriores", achadas.filter(c => !c.fixa && !nova(c))));
       if (!achadas.length) lista.append(el("p", {class: "vazio"}, q ? "Nenhuma conversa com essas palavras." : p ? "Pasta vazia. Nos três pontinhos de uma conversa, toque em Mover para uma pasta." : "Suas conversas vão aparecer aqui. Elas ficam só neste aparelho."));
@@ -1080,6 +1165,7 @@ function pAjustes() {
       m.append(grupo("Velocidade", VELOCIDADES.map(([n, v]) => [v, n]), pressa, v => cfg.rapidez = v));
     }
     m.append(chave("calmo", "Animações reduzidas", matchMedia("(prefers-reduced-motion: reduce)").matches ? "O seu celular pede menos animação, talvez pela economia de bateria. Aqui elas ficam ligadas até você mudar." : "Reduz ondas e transições.", aplicarCalmo), el("p", {class: "rotulo"}, "Dados e modelo"));
+    if (CASA === "github") { const g = el("div", {class: "trio dois", role: "group", "aria-label": "Respostas básicas"}), pintar = () => g.replaceChildren(...[["claude", "Claude"], ["gratis", "IA grátis"]].map(([v, n]) => el("button", {type: "button", "aria-pressed": String((cfg.cerebro || "claude") === v), onclick: () => { cfg.cerebro = v; guardar("cfg", cfg); pintar(); }}, n))); pintar(); m.append(el("div", {class: "item bloco"}, el("span", {}, el("b", {}, "Respostas básicas"), el("small", {}, "Claude pensa melhor, demora mais e usa o limite do seu plano. A grátis responde na hora. Roteiro e áudio são sempre do Claude.")), g)); }
     if (CASA === "claude") m.append(el("div", {class: "item"}, el("span", {}, el("b", {}, "Quem responde: Claude"), el("small", {}, "Esta é a página de teste. Cada resposta gasta um pouco do limite do seu plano."))), el("div", {class: "item"}, el("span", {}, el("b", {}, "Memória e tarefas"), el("small", {}, "Ainda indisponíveis aqui. Funcionam no site definitivo, com as IAs grátis."))));
     else { const ia = pegar("ultimaIA", ""), n = ["groq", "open", "gemini", "tavily"].filter(k => cfg[k]).length;
       m.append(linhaIr("IAs grátis", (ia ? `Última que respondeu: ${ia}. ` : "") + (n ? `${n} de 4 chaves ligadas` : "Funciona sem chave. Com chave, fica melhor"), pChaves), linhaIr("Cérebro no GitHub", cfg.hub ? cerebro ? `Ligado. ${lembrancas()}` : "Chave guardada" : "Desligado. Liga a memória e as tarefas", pChaves)); }
