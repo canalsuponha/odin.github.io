@@ -148,6 +148,7 @@ label.nome{display:block;font-size:14px;font-weight:600;margin:16px 0 6px}label.
 @media (min-width:760px){.dono{max-width:70%}main{padding-inline:24px}}
 @media (max-height:560px){.casa .topo .avatar{width:190px}#inicio h2{margin-top:12px}}
 .calmo *,.calmo *::before{animation:none!important;transition:none!important}
+.sup-acoes{grid-column:2;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}.sup-acoes .acao{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 14px;min-height:44px;border-radius:13px;background:var(--sup);color:var(--rosto);font-size:14px;text-decoration:none}.sup-acoes button:first-child{border:1px solid var(--violeta)}.sup-acoes .i{width:17px;height:17px}
 </style>
 </head>
 <body class="casa">
@@ -584,12 +585,12 @@ function novaFala() { const c = el("div", {class: "corpo"}); const f = el("artic
 function terminar(f, m) {
   f.classList.add("pronta"); const fontes = m.fontes?.map(x => ({url: x.url, titulo: x.titulo || x.title || x.url})); desenhar(f.corpo, m.texto, fontes);
   if (m.nota) f.corpo.append(el("p", {class: "nota"}, m.nota)); if (fontes?.length) f.append(cartaoFontes(fontes));
-  const g = el("div", {class: "gestos"}, botaoCopiar(m.texto)); if (Som.tem()) g.append(botaoOuvir(m.texto)); f.append(g); narrador(f, m);
+  const g = el("div", {class: "gestos"}, botaoCopiar(m.texto)); if (Som.tem()) g.append(botaoOuvir(m.texto)); f.append(g); narrador(f, m); painelSup(f, m);
 }
 function mostrar(m) { const d = m.de === "dono" ? el("div", {class: "dono"}, m.texto) : novaFala(); $("conversa").append(d); if (m.de !== "dono") terminar(d, m); return d; }
 function abrirConversa() {
   const c = conversa(); $("conversa").replaceChildren(); corpo.classList.toggle("casa", !c?.msgs.length); $("inicio").hidden = !!c?.msgs.length; $("bOpcoes").hidden = !c?.msgs.length;
-  c?.msgs.forEach(mostrar); $("texto").value = pegar("rascunho." + (atual || "novo"), ""); crescer(); requestAnimationFrame(() => descer(true)); marcar("error", false);
+  c?.producoes?.forEach(p => delete p.lendo); agendarSup(800); c?.msgs.forEach(mostrar); $("texto").value = pegar("rascunho." + (atual || "novo"), ""); crescer(); requestAnimationFrame(() => descer(true)); marcar("error", false);
 }
 const pertoDoFim = () => $("tela").scrollHeight - $("tela").scrollTop - $("tela").clientHeight < 120;
 function descer(forcar) { if (forcar || pertoDoFim()) { $("tela").scrollTop = 1e9; $("novas").hidden = true; } else if (!corpo.classList.contains("casa")) $("novas").hidden = false; }
@@ -657,8 +658,119 @@ function narrador(f, m) {
   };
 }
 
+/* Produção do canal. Só a tarefa privada recebe o pedido. A IA da conversa não é chamada. */
+const normalSup = s => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim().replace(/[ !.,?]+$/, "");
+const nomeSup = n => "V" + String(n).padStart(8, "0");
+const urlSup = n => "https://github.com/" + REPO() + "/issues/" + n;
+const pendenteSup = p => ["fila", "andamento"].includes(p.fase);
+function acaoSup(texto, p) {
+  const t = normalSup(texto);
+  if (t === "/teste-suponha") return "teste";
+  if (p && /^(?:(?:sim|ok|aprovado|o roteiro ta bom)[, ]+)?(?:pode produzir|aprovo|aprovado|produzir|produza o video|pode fazer o video)$/.test(t)) return "produzir";
+  if (p && /^(?:\/cancelar|cancelar|cancela|cancela o video|cancelar producao)$/.test(t)) return "cancelar";
+  if (p && p.fase === "roteiro" && /^(?:\/revisar|revisa|revise|refaz|refaca|troca|troque|altere|altera|ajusta|ajuste|muda|mude|corrija|corrige)\b/.test(t)) return "revisar";
+  const m = /^\/(video|roteiro)\b/.exec(t) || /^(?:(?:ei |oi )?odin[ ,!]+)?(?:por favor[ ,]+)?(?:me )?(?:faca|faz|crie|cria|monte|monta|produza|produz|gere|gera|escreva|escreve|quero) (?:pra mim |para mim |ai )?(?:(?:um|o|meu|outro) )?(video|shorts?|roteiro)\b/.exec(t);
+  if (!m || /\b(?:canal de curiosidades|curiosidades do mundo)\b/.test(t)) return "";
+  return m[1] === "roteiro" || /\b(?:aprovacao|aprovar|antes de produzir|so o roteiro|nao produza|nao produ[zai]r|nao renderize|nao faca o video|aguarde|espera meu ok)\b/.test(t) ? "roteiro" : "video";
+}
+function lerSup(c, n) {
+  const autor = c.user?.login;
+  if (![REPO().split("/")[0], "github-actions[bot]"].includes(autor)) return null;
+  const m = /^<!-- claude -->\r?\n<!-- sala:(chatgpt|github|claude) -->\r?\n<!-- sup:(V\d+):(\d+):(teste|roteiro|andamento|previa|entregue|erro|cancelado) -->\s*/.exec(c.body || "");
+  if (!m || m[2] !== nomeSup(n)) return null;
+  const texto = c.body.slice(m[0].length).replace(/^\*\*Carloos:\*\*[\s\S]*?\*\*Odin:\*\*\s*(Registro do ChatGPT\.\s*)?/, "").trim();
+  return {fase:m[4], fonte:m[3], texto, autor:m[1] === "chatgpt" ? "ChatGPT" : m[1] === "claude" ? "Claude" : "Odin"};
+}
+let timerSup;
+function agendarSup(ms=9000) {
+  clearTimeout(timerSup);
+  if (CASA === "github" && cfg.hub && !document.hidden && conversa()?.producoes?.some(p => pendenteSup(p) && (ms < 1000 || Date.now() - p.em < 3600000)))
+    timerSup = setTimeout(() => conferirSup(), ms);
+}
+async function conferirSup(manual=false) {
+  const c = conversa();
+  if (ocupado || document.hidden || !cfg.hub || !c || REPO() !== "canalsuponha/Odin") return agendarSup();
+  let mudou = false;
+  for (const p of (c.producoes || []).filter(p => pendenteSup(p) || manual && p.fase === "roteiro")) {
+    if (p.lendo || !manual && Date.now() - p.em > 3600000) continue;
+    p.lendo = true;
+    const cursor = p.cursor;
+    try {
+      const l = [];
+      for (let pagina = 1; pagina <= 10; pagina++) {
+        const lote = await hub("/issues/" + p.n + "/comments?per_page=100&page=" + pagina);
+        l.push(...lote); if (lote.length < 100) break;
+      }
+      if (cursor !== p.cursor || ocupado) continue;
+      for (const x of l) {
+        if (x.id <= p.cursor) continue;
+        p.cursor = x.id;
+        let info = lerSup(x, p.n);
+        if (!info && x.user?.login === "github-actions[bot]" && /^(Não consegui|Sem roteiro|Pedido suspenso|Não há produção|Deu um erro)/.test(x.body))
+          info = {fase:"erro", autor:"Odin", texto:x.body};
+        if (!info || !info.texto) continue;
+        if (info.fonte && p.fonteEsperada && String(p.fonteEsperada) !== info.fonte) continue;
+        p.fase = info.fase; p.fonte = info.fonte; p.em = Date.now();
+        const m = {de:"odin", texto:info.texto, tarefa:p.n, fase:p.fase, fonte:info.fonte, autor:info.autor, nota:"SUPONHA! · Tarefa #" + p.n};
+        c.msgs.push(m); c.em = Date.now(); mudou = true;
+        if (c === conversa()) { const perto = pertoDoFim(); mostrar(m); descer(perto); }
+      }
+    } catch (e) { if (manual) avisar("Não consegui atualizar a produção. " + e.message); }
+    finally { delete p.lendo; }
+  }
+  if (mudou) { feliz(); salvar(); } else if (manual) avisar("Sem novas respostas por enquanto.");
+  agendarSup(c.producoes?.some(p => pendenteSup(p) && Date.now()-p.em < 180000) ? 12000 : 60000);
+}
+function painelSup(f, m) {
+  if (!m.tarefa || CASA !== "github") return;
+  const botoes = el("div", {class:"sup-acoes", "data-sup":m.tarefa});
+  for (const velho of $("conversa").querySelectorAll(".sup-acoes")) {
+    if (velho.dataset.sup === String(m.tarefa)) velho.remove();
+  }
+  if (m.autor) f.querySelector(".quem").textContent = m.autor;
+  const p = conversa()?.producoes?.find(v => v.n === m.tarefa);
+  if (p && p.fase === "roteiro" && m.fase === "roteiro" && m.fonte === p.fonte) {
+    const aprovar = el("button", {type:"button", class:"acao"}, icone("certo"), "Pode produzir");
+    aprovar.onclick = () => {
+      if (ocupado || p.fase !== "roteiro" || p.fonte !== m.fonte) return avisar("Confira a versão mais recente da tarefa.");
+      mandar("Pode produzir", false, p);
+    };
+    botoes.append(aprovar);
+  }
+  if (p && pendenteSup(p)) botoes.append(el("button", {type:"button", class:"acao", onclick:() => conferirSup(true)}, "Atualizar"));
+  botoes.append(el("a",{class:"acao",href:urlSup(m.tarefa),target:"_blank",rel:"noopener noreferrer"},"Tarefa #" + m.tarefa,icone("ir")));
+  f.append(botoes);
+}
+async function enviarSup(c, texto, escolhido) {
+  const p = escolhido || c.producoes?.at(-1);
+  const acao = acaoSup(texto, p);
+  if (!acao) return null;
+  if (!cfg.hub || REPO() !== "canalsuponha/Odin") throw new Error("a produção depende da conexão com o GitHub privado do Odin em Ajustes");
+  if (texto.length > 6000 || texto.includes("<!--") || texto.includes("[removido por segurança]")) throw new Error("remova dados sensíveis, marcas internas ou excesso de texto");
+  const repo = await hub("");
+  if (!repo.private || repo.full_name !== REPO()) throw new Error("o destino privado do Odin não foi confirmado");
+  let job;
+  if (["produzir","cancelar","revisar"].includes(acao)) {
+    if (!p || (acao !== "cancelar" && p.fase !== "roteiro") || (acao === "cancelar" && !(pendenteSup(p) || p.fase === "roteiro")))
+      throw new Error("a tarefa atual não está aguardando essa ação");
+    if (!escolhido && c.producoes.filter(v => v.fase === "roteiro" || pendenteSup(v)).length > 1)
+      throw new Error("há mais de uma produção aberta. Use o botão do roteiro ou responda na tarefa certa");
+    const base = acao !== "cancelar" ? "\n\n<!-- sup-base:" + p.fonte + " -->" : "";
+    const reg = await hub("/issues/" + p.n + "/comments", {corpo:{body:texto+base}});
+    Object.assign(p, {cursor:reg.id, fonteEsperada:reg.id, fase:"fila", em:Date.now()}); job = p;
+  } else {
+    const i = await hub("/issues", {corpo:{title: texto.replace(/\s+/g," ").slice(0,70), body:texto}});
+    job = {n:i.number, fase:"fila", fonteEsperada:i.id, cursor:0, em:Date.now()};
+    (c.producoes ||= []).push(job);
+  }
+  salvar(); agendarSup();
+  const resposta = {video:"Vídeo solicitado. Vou trazer a prévia ou a entrega aqui.", roteiro:"Pedi o roteiro. A produção só começa depois da sua aprovação.", revisar:"Pedi uma nova versão. A anterior ficou suspensa.", produzir:"Aprovação enviada. Vou acompanhar a produção aqui.", cancelar:"Pedi o cancelamento. Aguarde a confirmação.", teste:"Teste enviado. Aguardando o recibo do ChatGPT."};
+  return {texto:resposta[acao], tarefa:job.n, fase:"fila", nota:"SUPONHA! · Tarefa #" + job.n};
+}
+document.addEventListener("visibilitychange", () => !document.hidden && agendarSup(300));
+
 /* ================= mandar ================= */
-async function mandar(bruto, porVoz = false) {
+async function mandar(bruto, porVoz = false, escolhido = null) {
   const texto = limpar(bruto.trim()); if (!texto || ocupado) return null;
   const parar = ocupado = new AbortController(), pesquisar = modo === "pesquisar"; Som.parar(); marcar("error", false); botaoEnviar();
   let c = conversa(); if (!c) { c = {id: "c" + Date.now().toString(36), titulo: titular(texto), em: Date.now(), msgs: []}; conversas.push(c); atual = c.id; guardar("rascunho.novo", null); }
@@ -669,9 +781,11 @@ async function mandar(bruto, porVoz = false) {
   marcar(pesquisar ? "search" : "think", true); let ultimo = "", pintar = 0, resposta = null, sentiu = ""; corpoRosto.pulo = .6;
   const aoVivo = bruta => { const lido = tirarHumor(bruta); if (lido.humor && !sentiu) { sentiu = lido.humor; sentir(sentiu, 20000); } ultimo = lido.texto; if (!ultimo.trim()) return; if (parar.signal.aborted) return; if (!pintar) pintar = requestAnimationFrame(() => { pintar = 0; if (parar.signal.aborted || f.classList.contains("pronta")) return; const perto = pertoDoFim(); if (agoraEh.search) marcar("search", false); marcar("think", true, "Respondendo"); desenhar(f.corpo, ultimo); if (atual === c.id) descer(perto); }); };
   try {
-    const msgs = c.msgs.slice(-10).map((h, i, l) => ({role: h.de === "dono" ? "user" : "assistant", content: h.texto.slice(0, i > l.length - 4 ? 6000 : 900)}));
-    const r = await responder(msgs, {pesquisar, aoVivo, sinal: parar.signal}); if (parar.signal.aborted) throw 0;
-    if (r.ia) guardar("ultimaIA", r.ia); const lido = tirarHumor(r.texto); if (!lido.texto.trim()) throw new Error("a resposta veio vazia"); sentir(sentiu || lido.humor || palpite(lido.texto)); resposta = {de: "odin", texto: lido.texto.trim(), ...(r.fontes?.length ? {fontes: r.fontes} : {})};
+    const msgs = c.msgs.filter(h => !h.tarefa && !h.pedidoSup).slice(-10).map((h, i, l) => ({role: h.de === "dono" ? "user" : "assistant", content: h.texto.slice(0, i > l.length - 4 ? 6000 : 900)}));
+    const sup = CASA === "github" && !pesquisar ? await enviarSup(c, texto, escolhido) : null;
+    if (sup) minha.pedidoSup = true;
+    const r = sup || await responder(msgs, {pesquisar, aoVivo, sinal: parar.signal}); if (parar.signal.aborted && !sup) throw 0;
+    if (r.ia) guardar("ultimaIA", r.ia); const lido = tirarHumor(r.texto); if (!lido.texto.trim()) throw new Error("a resposta veio vazia"); sentir(sentiu || lido.humor || palpite(lido.texto)); resposta = {de: "odin", ...(sup || {}), texto: lido.texto.trim(), ...(r.fontes?.length ? {fontes: r.fontes} : {})};
   } catch (e) {
     if (parar.signal.aborted) { if (ultimo.trim()) resposta = {de: "odin", texto: ultimo.trim(), nota: "Você parou esta resposta no meio."}; else { c.msgs.pop(); f.remove(); balao.remove(); if (!$("texto").value) { $("texto").value = texto; crescer(); } } }
     else { c.msgs.pop(); f.remove(); marcar("error", true); guardar("rascunho." + (c.msgs.length ? c.id : "novo"), texto); const falha = el("div", {class: "falha"}, el("p", {}, `${pesquisar ? "Não consegui pesquisar" : "Não consegui responder"}: ${e.message}.`), el("button", {type: "button", onclick: () => mandar(texto, porVoz)}, "Tentar novamente")); if (atual === c.id) $("conversa").append(falha); }
@@ -679,7 +793,7 @@ async function mandar(bruto, porVoz = false) {
   cancelAnimationFrame(pintar); marcar("think", false); marcar("search", false); ocupado = null; botaoEnviar();
   if (resposta) { c.msgs.push(resposta); c.em = Date.now(); const perto = pertoDoFim(); terminar(f, resposta); if (atual === c.id) descer(perto); if (cfg.voz && !porVoz && !parar.signal.aborted) Som.falar(resposta.texto, null); }
   if (!c.msgs.length) { conversas = conversas.filter(x => x !== c); if (atual === c.id) atual = null; if (!document.querySelector(".falha")) { const t = $("texto").value; salvar(); abrirConversa(); $("texto").value = t; crescer(); } }
-  salvar(); if (resposta && cfg.hub) anotarNaSala(texto, resposta.texto).catch(e => avisar("Não anotei na sala: " + e.message)); return resposta?.texto || null;
+  salvar(); if (resposta && cfg.hub && !resposta.tarefa) anotarNaSala(texto, resposta.texto).catch(e => avisar("Não anotei na sala: " + e.message)); return resposta?.texto || null;
 }
 function botaoEnviar() { const b = $("enviar"); b.setAttribute("aria-label", ocupado ? "Parar" : "Enviar"); b.replaceChildren(icone(ocupado ? "parar" : "subir")); }
 const crescer = () => { const t = $("texto"); t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; };
@@ -783,10 +897,16 @@ function pChaves() {
 }
 const semHub = (m, oque) => m.append(el("p", {class: "vazio"}, `Para ${oque}, ligue o cérebro no GitHub.`), el("button", {type: "button", class: "largo cheio", onclick: pChaves}, "Ligar agora"));
 /* ---------- tarefas ---------- */
-let relogioTarefas; const SITUACAO = {espera: ["Aguardando", ""], andando: ["Em andamento", "vivo"], feita: ["Concluída", ""]};
+let relogioTarefas; const SITUACAO = {roteiro:["Aguardando aprovação", "vivo"], previa:["Prévia disponível",""], erro:["Precisa de atenção",""], cancelado:["Cancelada",""], espera: ["Aguardando", ""], andando: ["Em andamento", "vivo"], feita: ["Concluída", ""]};
 const vistoPorTarefa = {};
 async function situacaoDa(i) {
   if (!i.comments) return i.reactions?.eyes ? "andando" : "espera";
+  if (acaoSup(i.body || i.title || "")) {
+    const l = await hub("/issues/" + i.number + "/comments?per_page=100"), x = l.at(-1), t = x && lerSup(x, i.number);
+    if (t) return ({andamento:"andando", entregue:"feita", teste:"feita"})[t.fase] || t.fase;
+    if (x?.user?.type === "Bot" && /^(Não consegui|Sem roteiro|Pedido suspenso|Deu um erro)/.test(x.body)) return "erro";
+    return "andando";
+  }
   if (Date.now() - new Date(i.updated_at) > 25 * 60000) return "feita";
   const c = (await hub(`/issues/${i.number}/comments?per_page=100`)).at(-1); return c && c.user.type !== "Bot" && !c.body.includes(DO_CLAUDE) ? "andando" : "feita";
 }
@@ -794,15 +914,15 @@ function pTarefas() {
   abrirPagina("Tarefas", m => {
     m.append(el("h3", {}, "Mandar trabalhar"), el("p", {}, "Ele pesquisa, escreve, revisa e aprende. Leva alguns minutos."));
     if (!cfg.hub) return semHub(m, "mandar tarefas");
-    const texto = el("textarea", {class: "campo", id: "tarefa", rows: 3, placeholder: "O que o Odin deve fazer?", "aria-label": "Nova tarefa"}); texto.value = pegar("rascunho.tarefa", ""); texto.oninput = () => guardar("rascunho.tarefa", texto.value || null);
+    const texto = el("textarea", {class: "campo", id: "tarefa", rows: 3, placeholder: "Ex. Faça um roteiro para aprovação sobre o Niko", "aria-label": "Nova tarefa"}); texto.value = pegar("rascunho.tarefa", ""); texto.oninput = () => guardar("rascunho.tarefa", texto.value || null);
     const lista = el("div", {}, el("p", {class: "vazio"}, "Carregando")), nova = el("button", {type: "button", class: "largo cheio"}, icone("novo"), "Nova tarefa");
     nova.onclick = async () => { const t = limpar(texto.value.trim()); if (!t) return texto.focus(); nova.disabled = true; try { await hub("/issues", {corpo: {title: t.replace(/\s+/g, " ").slice(0, 70), body: t}}); texto.value = ""; guardar("rascunho.tarefa", null); avisar("Tarefa enviada"); await listar(); } catch (e) { avisar("Não enviei: " + e.message); } nova.disabled = false; };
     const listar = async () => {
       let l; try { l = (await hub("/issues?state=all&per_page=30")).filter(i => !i.pull_request && !i.title.startsWith("Odin")); } catch (e) { lista.replaceChildren(el("p", {class: "vazio"}, "Não consegui ver as tarefas: " + e.message + ".")); return; }
       const com = await Promise.all(l.map(async i => [i, await situacaoDa(i).catch(() => "feita")])); for (const [i, s] of com) { if (s === "feita" && vistoPorTarefa[i.number] === "andando") { feliz(); avisar("Tarefa concluída: " + titular(i.title)); } vistoPorTarefa[i.number] = s; }
       const bloco = (nome, x) => x.length ? [el("p", {class: "rotulo"}, nome), ...x.map(([i, s]) => el("button", {type: "button", class: "cartao", onclick: () => pTarefa(i, s)}, el("b", {}, i.title), el("small", {}, el("span", {class: "ponto " + SITUACAO[s][1]}), `${SITUACAO[s][0]}, ${quando(new Date(i.updated_at)).toLowerCase()}`)))] : [];
-      lista.replaceChildren(...bloco("Em andamento", com.filter(x => x[1] !== "feita")), ...bloco("Concluídas", com.filter(x => x[1] === "feita"))); if (!com.length) lista.append(el("p", {class: "vazio"}, "Nenhuma tarefa ainda."));
-      clearTimeout(relogioTarefas); if (com.some(x => x[1] !== "feita")) relogioTarefas = setTimeout(() => paginaAberta === "Tarefas" && !document.hidden ? listar() : 0, 12000);
+      lista.replaceChildren(...bloco("Em andamento", com.filter(x => ["andando","espera","roteiro"].includes(x[1]))), ...bloco("Resultados", com.filter(x => !["andando","espera","roteiro"].includes(x[1])))); if (!com.length) lista.append(el("p", {class: "vazio"}, "Nenhuma tarefa ainda."));
+      clearTimeout(relogioTarefas); if (com.some(x => ["andando","espera"].includes(x[1]))) relogioTarefas = setTimeout(() => paginaAberta === "Tarefas" && !document.hidden ? listar() : 0, 12000);
     };
     m.append(texto, nova, lista); listar();
   });
@@ -813,13 +933,23 @@ function pTarefa(i, s) {
     let l; try { l = await hub(`/issues/${i.number}/comments?per_page=100`); } catch (e) { return falas.append(el("p", {class: "vazio"}, "Não abri: " + e.message + ".")); }
     if (!l.length) falas.append(el("p", {class: "vazio"}, s === "andando" ? "Ele está trabalhando nisso. O resultado aparece aqui." : "Ele ainda não começou."));
     for (const c of l) {
-      if (c.user.type !== "Bot" && !c.body.includes(DO_CLAUDE)) { falas.append(el("div", {class: "dono"}, c.body)); continue; }
-      const nota = (c.body.match(/<sub>([\s\S]*?)<\/sub>/) || [])[1], f = novaFala(); if (c.body.includes(DO_CLAUDE)) f.querySelector(".quem").textContent = "Claude";
+      if (c.user.type !== "Bot" && !c.body.includes(DO_CLAUDE)) { falas.append(el("div", {class: "dono"}, c.body.replace(/<!-- sup-base:\d+ -->/g,"").trim())); continue; }
+      const nota = (c.body.match(/<sub>([\s\S]*?)<\/sub>/) || [])[1], f = novaFala(); if (c.body.includes(DO_CLAUDE)) f.querySelector(".quem").textContent = lerSup(c, i.number)?.autor || "Claude";
       terminar(f, {texto: c.body.replace(/<sub>[\s\S]*?<\/sub>|<!--[\s\S]*?-->/g, "").trim(), nota: nota?.replace(/<br>/g, "\n")});
       if (c.user.type === "Bot") for (const [r, t] of [["+1", "👍 Gostei"], ["-1", "👎 Não gostei"]]) { const b = el("button", {type: "button"}, t); b.onclick = async () => { try { await hub(`/issues/comments/${c.id}/reactions`, {corpo: {content: r}}); b.setAttribute("aria-pressed", "true"); avisar("Anotado. Ele aprende com isso."); } catch (e) { avisar("Não anotei: " + e.message); } }; f.querySelector(".gestos").append(b); }
       falas.append(f);
     }
-    if (s !== "feita") return; const mais = el("textarea", {class: "campo", id: "mudar", rows: 2, placeholder: "Pedir uma mudança", "aria-label": "Pedir uma mudança"});
+    if (s === "roteiro") {
+      const versao = lerSup(l.at(-1), i.number);
+      const aceitar = el("button", {type:"button",class:"largo cheio"}, "Pode produzir");
+      aceitar.onclick = async () => {
+        aceitar.disabled = true;
+        try { await hub("/issues/" + i.number + "/comments", {corpo:{body:"Pode produzir\n\n<!-- sup-base:" + versao.fonte + " -->"}}); pTarefas(); }
+        catch (e) { aceitar.disabled = false; avisar(e.message); }
+      };
+      if (versao?.fase === "roteiro") m.append(aceitar);
+    }
+    if (!["feita","roteiro","previa","erro"].includes(s)) return; const mais = el("textarea", {class: "campo", id: "mudar", rows: 2, placeholder: "Pedir uma mudança", "aria-label": "Pedir uma mudança"});
     const vai = el("button", {type: "button", class: "largo cheio", onclick: async () => { const t = limpar(mais.value.trim()); if (!t) return mais.focus(); vai.disabled = true; try { await hub(`/issues/${i.number}/comments`, {corpo: {body: t}}); avisar("Pedido enviado"); pTarefas(); } catch (e) { vai.disabled = false; avisar("Não enviei: " + e.message); } }}, "Enviar"); m.append(mais, vai);
   });
 }
