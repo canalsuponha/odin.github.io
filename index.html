@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Odin</title>
 <!--so-github-->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; manifest-src 'self'; connect-src https://api.kilo.ai https://api.groq.com https://openrouter.ai https://generativelanguage.googleapis.com https://api.github.com https://api.tavily.com https://pt.wikipedia.org https://en.wikipedia.org; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; media-src blob:; manifest-src 'self'; connect-src https://api.kilo.ai https://api.groq.com https://openrouter.ai https://generativelanguage.googleapis.com https://api.github.com https://api.tavily.com https://pt.wikipedia.org https://en.wikipedia.org; base-uri 'none'; form-action 'none'">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex">
 <link rel="manifest" href="manifest.webmanifest">
@@ -148,6 +148,11 @@ label.nome{display:block;font-size:14px;font-weight:600;margin:16px 0 6px}label.
 @media (min-width:760px){.dono{max-width:70%}main{padding-inline:24px}}
 @media (max-height:560px){.casa .topo .avatar{width:190px}#inicio h2{margin-top:12px}}
 .calmo *,.calmo *::before{animation:none!important;transition:none!important}
+.tocador{grid-column:1/-1;background:var(--sup);border:1px solid var(--borda);border-radius:18px;padding:14px;margin-top:12px}
+.tocador .comando{display:grid;grid-template-columns:52px 1fr;gap:12px;align-items:center}.tocador .tocar{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:var(--botao);color:#0B0713}.tocador .tocar:disabled{opacity:.45}
+.tocador input{width:100%;height:28px;margin:0;accent-color:var(--violeta)}.tocador .tempo{display:flex;justify-content:space-between;font-size:13px;color:var(--suave);font-variant-numeric:tabular-nums}
+.tocador .falas{max-height:216px;overflow:auto;margin:12px 0 0;overscroll-behavior:contain}.tocador .falas button{display:grid;grid-template-columns:44px 1fr;width:100%;min-height:44px;align-items:center;text-align:left;font-size:14px;line-height:1.35;padding:6px 8px;border-radius:10px;color:var(--suave)}.tocador .falas small{font-variant-numeric:tabular-nums;font-size:12px}.tocador .falas [aria-current]{background:#211632;color:var(--texto)}
+.tocador .mais{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.tocador .mais>*{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;border-radius:13px;border:1px solid var(--linha);color:var(--rosto);font-size:14px;text-decoration:none}
 .sup-acoes{grid-column:2;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:10px}.sup-acoes .acao{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 14px;min-height:44px;border-radius:13px;background:var(--sup);color:var(--rosto);font-size:14px;text-decoration:none}.sup-acoes button:first-child{border:1px solid var(--violeta)}.sup-acoes .i{width:17px;height:17px}
 </style>
 </head>
@@ -166,7 +171,7 @@ label.nome{display:block;font-size:14px;font-weight:600;margin:16px 0 6px}label.
   <symbol id="i-lupa" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 5 5"/></symbol>
   <symbol id="i-mic" viewBox="0 0 24 24"><rect x="8.5" y="3" width="7" height="11" rx="3.5"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
   <symbol id="i-subir" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
-  <symbol id="i-parar" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.5"/></symbol>
+  <symbol id="i-parar" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="1.5"/></symbol><symbol id="i-tocar" viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" fill="currentColor" stroke-linejoin="round"/></symbol>
   <symbol id="i-voltar" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
   <symbol id="i-ir" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
   <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
@@ -402,7 +407,7 @@ function tirarHumor(t) {
 const palpite = t => /^\W*(erro meu|sinto muito|lamento)/i.test(t) ? "triste" : /haha|kkk/i.test(t) ? "rindo" : /\?\s*$/.test(t) ? "curioso" : /!/.test(t.slice(0, 160)) ? "feliz" : "neutro";
 const AQUI = {
   claude: "Agora você fala pela página de teste, onde quem te dá voz é o Claude. Aqui você conversa e, no modo Pesquisar, pesquisa. Você conhece o Carloos e os canais dele pela lista abaixo. As tarefas do GitHub ainda não chegam nesta página. Quando você escreve um roteiro com NARRAÇÃO, aparece embaixo o botão Narrar no ElevenLabs, que ele toca se quiser o áudio: você mesmo não gera áudio nem gasta crédito.",
-  github: "Agora você fala pelo site. Aqui você conversa e, no modo Pesquisar, pesquisa. Para trabalho pesado (roteiro, pesquisa longa, código), sugira o menu Tarefas."};
+  github: "Agora você fala pelo site. Aqui você conversa e, no modo Pesquisar, pesquisa. Para trabalho pesado (roteiro, pesquisa longa, código), sugira o menu Tarefas. Áudio de roteiro só o Claude grava, com a voz do Carloos no ElevenLabs: ele pede com \"faz o áudio\" na tarefa do roteiro. Nunca diga que você gravou ou que está gravando."};
 /* o que ele sabe do dono: na página de teste vem de sabe.json; no site, do GitHub, com a chave */
 let sabe = {fatos: [], skills: {}};
 const pronto = CASA === "claude" ? fetch("sabe.json").then(r => r.json()).then(d => sabe = d).catch(() => {}) : Promise.resolve();
@@ -663,13 +668,15 @@ function narrador(f, m) {
 const normalSup = s => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim().replace(/[ !.,?]+$/, "");
 const nomeSup = n => "V" + String(n).padStart(8, "0");
 const urlSup = n => "https://github.com/" + REPO() + "/issues/" + n;
+const comRoteiro = p => ["roteiro", "audio"].includes(p.fase);   // pronto e esperando ele decidir
 const pendenteSup = p => ["fila", "andamento"].includes(p.fase);
 function acaoSup(texto, p) {
   const t = normalSup(texto);
   if (t === "/teste-suponha") return "teste";
   if (p && /^(?:(?:sim|ok|aprovado|o roteiro ta bom)[, ]+)?(?:pode produzir|aprovo|aprovado|produzir|produza o video|pode fazer o video)$/.test(t)) return "produzir";
   if (p && /^(?:\/cancelar|cancelar|cancela|cancela o video|cancelar producao)$/.test(t)) return "cancelar";
-  if (p && p.fase === "roteiro" && /^(?:\/revisar|revisa|revise|refaz|refaca|troca|troque|altere|altera|ajusta|ajuste|muda|mude|corrija|corrige)\b/.test(t)) return "revisar";
+  if (p && /^(?:(?:sim|ok|aprovado|aprovo|gostei|o roteiro ta bom)[, ]+)?(?:(?:pode|agora) )?(?:(?:faz|faca|fazer|gera|gere|gerar|refaz|refaca|refazer|grava|grave|gravar|ajusta|ajuste|ajustar|arruma|arrume|corrige|corrija|muda|mude)\b.*\b(?:audio|narracao|voz)\b|(?:narra|narre|narrar)\b)/.test(t)) return "audio";
+  if (p && comRoteiro(p) && /^(?:\/revisar|revisa|revise|refaz|refaca|troca|troque|altere|altera|ajusta|ajuste|muda|mude|corrija|corrige)\b/.test(t)) return "revisar";
   const m = /^\/(video|roteiro)\b/.exec(t) || /^(?:(?:ei |oi )?odin[ ,!]+)?(?:por favor[ ,]+)?(?:me )?(?:faca|faz|crie|cria|monte|monta|produza|produz|gere|gera|escreva|escreve|quero) (?:pra mim |para mim |ai )?(?:(?:um|o|meu|outro) )?(video|shorts?|roteiro)\b/.exec(t);
   if (!m || /\b(?:canal de curiosidades|curiosidades do mundo)\b/.test(t)) return "";
   return m[1] === "roteiro" || /\b(?:aprovacao|aprovar|antes de produzir|so o roteiro|nao produza|nao produ[zai]r|nao renderize|nao faca o video|aguarde|espera meu ok)\b/.test(t) ? "roteiro" : "video";
@@ -677,10 +684,47 @@ function acaoSup(texto, p) {
 function lerSup(c, n) {
   const autor = c.user?.login;
   if (![REPO().split("/")[0], "github-actions[bot]"].includes(autor)) return null;
-  const m = /^<!-- claude -->\r?\n<!-- sala:(chatgpt|github|claude) -->\r?\n<!-- sup:(V\d+):(\d+):(teste|roteiro|andamento|previa|entregue|erro|cancelado) -->\s*/.exec(c.body || "");
+  const m = /^<!-- claude -->\r?\n<!-- sala:(chatgpt|github|claude) -->\r?\n<!-- sup:(V\d+):(\d+):(teste|roteiro|audio|andamento|previa|entregue|erro|cancelado) -->\s*/.exec(c.body || "");
   if (!m || m[2] !== nomeSup(n)) return null;
-  const texto = c.body.slice(m[0].length).replace(/^\*\*Carloos:\*\*[\s\S]*?\*\*Odin:\*\*\s*(Registro do ChatGPT\.\s*)?/, "").trim();
-  return {fase:m[4], fonte:m[3], texto, autor:m[1] === "chatgpt" ? "ChatGPT" : m[1] === "claude" ? "Claude" : "Odin"};
+  const texto = c.body.slice(m[0].length).replace(/^\*\*Carloos:\*\*[\s\S]*?\*\*Odin:\*\*\s*(Registro do ChatGPT\.\s*)?/, "").replace(/<!--[\s\S]*?-->/g, "").trim();
+  return {fase:m[4], fonte:m[3], texto, som:/<!-- audio:(audios\/V\d{8}\/\d+-\d+)\.mp3 -->/.exec(c.body)?.[1], autor:m[1] === "chatgpt" ? "ChatGPT" : m[1] === "claude" ? "Claude" : "Odin"};
+}
+/* o áudio do roteiro fica no GitHub privado: baixa com a chave dele e toca aqui mesmo */
+const sons = new Map();
+function buscarSom(base) {
+  if (!sons.has(base)) sons.set(base, (async () => {
+    const pega = async (fim, tipo) => { const r = await fetch(`https://api.github.com/repos/${REPO()}/contents/${base}${fim}?ref=suponha/audios`, {headers: {authorization: "Bearer " + cfg.hub, accept: "application/vnd.github.raw+json"}}); if (!r.ok) throw new Error("o GitHub respondeu erro " + r.status); return r[tipo](); };
+    const [mp3, txt, tempos] = await Promise.all([pega(".mp3", "arrayBuffer"), pega(".txt", "text"), pega(".json", "json")]);
+    return {mp3, tempos, url: URL.createObjectURL(new Blob([mp3], {type: "audio/mpeg"})), txt: URL.createObjectURL(new Blob([txt], {type: "text/plain;charset=utf-8"}))};
+  })().catch(e => { sons.delete(base); throw e; }));
+  return sons.get(base);
+}
+let tocando = null;                                  // um som por vez, inclusive com a voz do Odin
+const relogioDe = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
+function tocador(alvo, base) {
+  const a = new Audio(), tocar = el("button", {type: "button", class: "tocar", disabled: true, "aria-label": "Tocar"}, icone("tocar")), barra = el("input", {type: "range", min: 0, max: 100, step: .01, value: 0, disabled: true, "aria-label": "Posição do áudio"}), foi = el("span", {}, "0:00"), resta = el("span", {}, "Carregando"), falas = el("div", {class: "falas"}), mais = el("div", {class: "mais"});
+  const caixa = el("div", {class: "tocador"}, el("div", {class: "comando"}, tocar, el("div", {}, barra, el("div", {class: "tempo"}, foi, resta))), falas, mais); alvo.append(caixa);
+  let tempos = [], atualF = -1, volta = null;
+  const parar = () => { a.pause(); volta?.(); };
+  const comecar = () => { if (tocando && tocando !== parar) tocando(); tocando = parar; volta?.(); Som.parar(); };
+  const pintar = () => {
+    barra.value = a.currentTime; foi.textContent = relogioDe(a.currentTime); const i = tempos.findLastIndex(f => f.de <= a.currentTime + .05); if (i === atualF) return;
+    falas.children[atualF]?.removeAttribute("aria-current"); atualF = i; const f = falas.children[i]; if (f) { f.setAttribute("aria-current", "true"); falas.scrollTop = f.offsetTop - falas.offsetTop - 60; }
+  };
+  a.ontimeupdate = pintar; a.onplay = a.onpause = () => { tocar.replaceChildren(icone(a.paused ? "tocar" : "parar")); tocar.setAttribute("aria-label", a.paused ? "Tocar" : "Pausar"); }; barra.oninput = () => { a.currentTime = +barra.value; pintar(); };
+  const sair = () => { comecar(); a.play().catch(() => avisar("O celular não deixou tocar. Toque de novo.")); };
+  tocar.onclick = () => a.paused ? sair() : a.pause();
+  buscarSom(base).then(s => {
+    a.src = s.url; tempos = s.tempos.falas; barra.max = s.tempos.segundos; resta.textContent = relogioDe(s.tempos.segundos); tocar.disabled = barra.disabled = false;
+    falas.replaceChildren(...tempos.map(f => el("button", {type: "button", onclick: () => { a.currentTime = f.de; pintar(); sair(); }}, el("small", {}, relogioDe(f.de)), f.texto)));
+    const loop = el("button", {type: "button"}, "Ouvir o loop");
+    loop.onclick = async () => {                      // os 4 segundos finais emendando nos 4 primeiros, sem buraco
+      if (volta) return volta(); a.pause(); comecar(); const ctx = new AudioContext(); let acabou = false;
+      volta = () => { acabou = true; volta = null; ctx.close().catch(() => {}); loop.textContent = "Ouvir o loop"; }; loop.textContent = "Parar o loop";
+      try { const b = await ctx.decodeAudioData(s.mp3.slice(0)); if (acabou) return; const n = ctx.createBufferSource(); n.buffer = b; n.loop = true; n.connect(ctx.destination); n.start(0, Math.max(0, b.duration - 4)); n.stop(ctx.currentTime + 8); n.onended = () => !acabou && volta?.(); } catch { volta?.(); avisar("Não consegui testar o loop."); }
+    };
+    const nome = "narracao-" + base.split("/")[1]; mais.append(loop, el("a", {href: s.url, download: nome + ".mp3"}, "Baixar MP3"), el("a", {href: s.txt, download: nome + "-tempos.txt"}, "Baixar TXT"));
+  }).catch(e => caixa.replaceChildren(el("p", {class: "vazio"}, "Não carreguei o áudio: " + e.message + ". "), el("button", {type: "button", class: "acao", style: "min-height:44px;color:var(--rosto)", onclick: () => { caixa.remove(); tocador(alvo, base); }}, "Tentar de novo")));
 }
 let timerSup;
 function agendarSup(ms=3200) {
@@ -692,7 +736,7 @@ async function conferirSup(manual=false) {
   const c = conversa();
   if (ocupado || document.hidden || !cfg.hub || !c || REPO() !== "canalsuponha/Odin") return agendarSup();
   let mudou = false;
-  for (const p of (c.producoes || []).filter(p => pendenteSup(p) || manual && p.fase === "roteiro")) {
+  for (const p of (c.producoes || []).filter(p => pendenteSup(p) || manual && comRoteiro(p))) {
     if (p.lendo || !manual && Date.now() - p.em > 3600000) continue;
     p.lendo = true;
     const cursor = p.cursor;
@@ -722,9 +766,9 @@ async function conferirSup(manual=false) {
         if (!info && x.user?.login === "github-actions[bot]" && /^(Não consegui|Sem roteiro|Pedido suspenso|Não há produção|Deu um erro)/.test(x.body))
           info = {fase:"erro", autor:"Odin", texto:x.body};
         if (!info || !info.texto) continue;
-        if (info.fonte && p.fonteEsperada && String(p.fonteEsperada) !== info.fonte) continue;
+        if (info.fonte && info.fase !== "audio" && p.fonteEsperada && String(p.fonteEsperada) !== info.fonte) continue;
         p.fase = info.fase; p.fonte = info.fonte; p.em = Date.now();
-        const m = {de:"odin", texto:info.texto, tarefa:p.n, fase:p.fase, fonte:info.fonte, autor:info.autor, nota:"SUPONHA! · Tarefa #" + p.n};
+        const m = {de:"odin", texto:info.texto, tarefa:p.n, fase:p.fase, fonte:info.fonte, som:info.som, autor:info.autor, nota:"SUPONHA! · Tarefa #" + p.n};
         c.msgs.push(m); c.em = Date.now(); mudou = true;
         if (c === conversa()) { const perto = pertoDoFim(); mostrar(m); descer(perto); }
       }
@@ -743,10 +787,14 @@ function painelSup(f, m) {
   }
   if (m.autor) f.querySelector(".quem").textContent = m.autor;
   const p = conversa()?.producoes?.find(v => v.n === m.tarefa);
-  if (p && p.fase === "roteiro" && m.fase === "roteiro" && m.fonte === p.fonte) {
+  if (m.som) tocador(f, m.som);
+  if (p && comRoteiro(p) && m.fase === p.fase && m.fonte === p.fonte) {
+    const narrar = el("button", {type:"button", class:"acao"}, icone("mic"), "Fazer o áudio");
+    narrar.onclick = () => ocupado || p.fase !== "roteiro" || p.fonte !== m.fonte ? avisar("Confira a versão mais recente da tarefa.") : mandar("Faz o áudio", false, p);
+    if (p.fase === "roteiro") botoes.append(narrar);
     const aprovar = el("button", {type:"button", class:"acao"}, icone("certo"), "Pode produzir");
     aprovar.onclick = () => {
-      if (ocupado || p.fase !== "roteiro" || p.fonte !== m.fonte) return avisar("Confira a versão mais recente da tarefa.");
+      if (ocupado || !comRoteiro(p) || p.fonte !== m.fonte) return avisar("Confira a versão mais recente da tarefa.");
       mandar("Pode produzir", false, p);
     };
     botoes.append(aprovar);
@@ -767,16 +815,17 @@ async function situacaoSup(p) {
   try {
     l = await hub("/issues/" + p.n + "/comments?per_page=100&page=1");
   } catch { return resposta("Não consegui consultar a tarefa agora. Vou tentar novamente assim que a conversa atualizar."); }
-  const atuais = l.filter(x => !p.fonteEsperada || String(p.fonteEsperada) === lerSup(x,p.n)?.fonte);
+  const atuais = l.filter(x => !p.fonteEsperada || lerSup(x,p.n)?.fase === "audio" || String(p.fonteEsperada) === lerSup(x,p.n)?.fonte);
   const info = atuais.map(x=>lerSup(x,p.n)).filter(Boolean).at(-1);
   const link = "[Tarefa #" + p.n + "](" + urlSup(p.n) + ")";
   agendarSup(300);
   if (info) {
-    const t = {roteiro:"O roteiro está pronto para sua aprovação.", andamento:"A produção está em andamento.", entregue:"O vídeo foi entregue.", previa:"A prévia está pronta.", cancelado:"A produção foi cancelada.", erro:"A tarefa encontrou um erro.", teste:"O teste recebeu confirmação."};
+    const t = {audio:"O áudio está pronto para você ouvir.", roteiro:"O roteiro está pronto para sua aprovação.", andamento:"A produção está em andamento.", entregue:"O vídeo foi entregue.", previa:"A prévia está pronta.", cancelado:"A produção foi cancelada.", erro:"A tarefa encontrou um erro.", teste:"O teste recebeu confirmação."};
     return resposta(t[info.fase] + " Quem respondeu foi o " + info.autor + ". " + link);
   }
   const bot = l.filter(x => x.user?.login === "github-actions[bot]" && (!p.cursor || x.id >= p.cursor)).at(-1);
   if (bot && /^(Não consegui|Sem roteiro|Pedido suspenso|Não há produção|Deu um erro)/.test(bot.body)) return resposta(bot.body + " " + link);
+  if (bot?.body.includes("para-claude") || /^Áudio (?:pedido|já)/.test(bot?.body || "")) return resposta("O áudio está na fila do Claude. Só ele grava com a sua voz. Para ele pegar agora, diga ao Claude: pega as ordens do Odin. " + link);
   if (p.destino === "ChatGPT" || bot?.body.includes("Aguardando confirmação do ChatGPT"))
     return resposta("O Odin encaminhou este pedido ao ChatGPT. Ainda não chegou a resposta. " + link);
   return resposta("O pedido está registrado. Ainda não há confirmação de quem vai responder. " + link);
@@ -791,10 +840,10 @@ async function enviarSup(c, texto, escolhido) {
   const repo = await hub("");
   if (!repo.private || repo.full_name !== REPO()) throw new Error("o destino privado do Odin não foi confirmado");
   let job;
-  if (["produzir","cancelar","revisar"].includes(acao)) {
-    if (!p || (acao !== "cancelar" && p.fase !== "roteiro") || (acao === "cancelar" && !(pendenteSup(p) || p.fase === "roteiro")))
+  if (["produzir","cancelar","revisar","audio"].includes(acao)) {
+    if (!p || (acao !== "cancelar" && !comRoteiro(p)) || (acao === "cancelar" && !(pendenteSup(p) || comRoteiro(p))))
       throw new Error("a tarefa atual não está aguardando essa ação");
-    if (!escolhido && c.producoes.filter(v => v.fase === "roteiro" || pendenteSup(v)).length > 1)
+    if (!escolhido && c.producoes.filter(v => comRoteiro(v) || pendenteSup(v)).length > 1)
       throw new Error("há mais de uma produção aberta. Use o botão do roteiro ou responda na tarefa certa");
     const base = acao !== "cancelar" ? "\n\n<!-- sup-base:" + p.fonte + " -->" : "";
     const reg = await hub("/issues/" + p.n + "/comments", {corpo:{body:texto+base}});
@@ -805,7 +854,7 @@ async function enviarSup(c, texto, escolhido) {
     (c.producoes ||= []).push(job);
   }
   salvar(); agendarSup();
-  const resposta = {video:"Vídeo solicitado. Vou trazer a prévia ou a entrega aqui.", roteiro:"Pedi o roteiro. A produção só começa depois da sua aprovação.", revisar:"Pedi uma nova versão. A anterior ficou suspensa.", produzir:"Aprovação enviada. Vou acompanhar a produção aqui.", cancelar:"Pedi o cancelamento. Aguarde a confirmação.", teste:"Teste enviado. Aguardando o recibo do ChatGPT."};
+  const resposta = {audio:"Pedi o áudio ao Claude, com a sua voz do ElevenLabs, em 1 geração. Para ele pegar agora, diga ao Claude: pega as ordens do Odin. O tocador aparece aqui.", video:"Vídeo solicitado. Vou trazer a prévia ou a entrega aqui.", roteiro:"Pedi o roteiro. A produção só começa depois da sua aprovação.", revisar:"Pedi uma nova versão. A anterior ficou suspensa.", produzir:"Aprovação enviada. Vou acompanhar a produção aqui.", cancelar:"Pedi o cancelamento. Aguarde a confirmação.", teste:"Teste enviado. Aguardando o recibo do ChatGPT."};
   return {texto:resposta[acao], tarefa:job.n, fase:"fila", nota:"SUPONHA! · Tarefa #" + job.n};
 }
 document.addEventListener("visibilitychange", () => !document.hidden && agendarSup(300));
@@ -939,7 +988,7 @@ function pChaves() {
 }
 const semHub = (m, oque) => m.append(el("p", {class: "vazio"}, `Para ${oque}, ligue o cérebro no GitHub.`), el("button", {type: "button", class: "largo cheio", onclick: pChaves}, "Ligar agora"));
 /* ---------- tarefas ---------- */
-let relogioTarefas; const SITUACAO = {roteiro:["Aguardando aprovação", "vivo"], previa:["Prévia disponível",""], erro:["Precisa de atenção",""], cancelado:["Cancelada",""], espera: ["Aguardando", ""], andando: ["Em andamento", "vivo"], feita: ["Concluída", ""]};
+let relogioTarefas; const SITUACAO = {audio:["Áudio pronto para ouvir", "vivo"], roteiro:["Aguardando aprovação", "vivo"], previa:["Prévia disponível",""], erro:["Precisa de atenção",""], cancelado:["Cancelada",""], espera: ["Aguardando", ""], andando: ["Em andamento", "vivo"], feita: ["Concluída", ""]};
 const vistoPorTarefa = {};
 async function situacaoDa(i) {
   if (!i.comments) return i.reactions?.eyes ? "andando" : "espera";
@@ -963,7 +1012,7 @@ function pTarefas() {
       let l; try { l = (await hub("/issues?state=all&per_page=30")).filter(i => !i.pull_request && !i.title.startsWith("Odin")); } catch (e) { lista.replaceChildren(el("p", {class: "vazio"}, "Não consegui ver as tarefas: " + e.message + ".")); return; }
       const com = await Promise.all(l.map(async i => [i, await situacaoDa(i).catch(() => "feita")])); for (const [i, s] of com) { if (s === "feita" && vistoPorTarefa[i.number] === "andando") { feliz(); avisar("Tarefa concluída: " + titular(i.title)); } vistoPorTarefa[i.number] = s; }
       const bloco = (nome, x) => x.length ? [el("p", {class: "rotulo"}, nome), ...x.map(([i, s]) => el("button", {type: "button", class: "cartao", onclick: () => pTarefa(i, s)}, el("b", {}, i.title), el("small", {}, el("span", {class: "ponto " + SITUACAO[s][1]}), `${SITUACAO[s][0]}, ${quando(new Date(i.updated_at)).toLowerCase()}`)))] : [];
-      lista.replaceChildren(...bloco("Em andamento", com.filter(x => ["andando","espera","roteiro"].includes(x[1]))), ...bloco("Resultados", com.filter(x => !["andando","espera","roteiro"].includes(x[1])))); if (!com.length) lista.append(el("p", {class: "vazio"}, "Nenhuma tarefa ainda."));
+      lista.replaceChildren(...bloco("Em andamento", com.filter(x => ["andando","espera","roteiro","audio"].includes(x[1]))), ...bloco("Resultados", com.filter(x => !["andando","espera","roteiro","audio"].includes(x[1])))); if (!com.length) lista.append(el("p", {class: "vazio"}, "Nenhuma tarefa ainda."));
       clearTimeout(relogioTarefas); if (com.some(x => ["andando","espera"].includes(x[1]))) relogioTarefas = setTimeout(() => paginaAberta === "Tarefas" && !document.hidden ? listar() : 0, 12000);
     };
     m.append(texto, nova, lista); listar();
@@ -977,21 +1026,21 @@ function pTarefa(i, s) {
     for (const c of l) {
       if (c.user.type !== "Bot" && !c.body.includes(DO_CLAUDE)) { falas.append(el("div", {class: "dono"}, c.body.replace(/<!-- sup-base:\d+ -->/g,"").trim())); continue; }
       const nota = (c.body.match(/<sub>([\s\S]*?)<\/sub>/) || [])[1], f = novaFala(); if (c.body.includes(DO_CLAUDE)) f.querySelector(".quem").textContent = lerSup(c, i.number)?.autor || "Claude";
-      terminar(f, {texto: c.body.replace(/<sub>[\s\S]*?<\/sub>|<!--[\s\S]*?-->/g, "").trim(), nota: nota?.replace(/<br>/g, "\n")});
+      terminar(f, {texto: c.body.replace(/<sub>[\s\S]*?<\/sub>|<!--[\s\S]*?-->/g, "").trim(), nota: nota?.replace(/<br>/g, "\n")}); const som = lerSup(c, i.number)?.som; if (som) tocador(f, som);
       if (c.user.type === "Bot") for (const [r, t] of [["+1", "👍 Gostei"], ["-1", "👎 Não gostei"]]) { const b = el("button", {type: "button"}, t); b.onclick = async () => { try { await hub(`/issues/comments/${c.id}/reactions`, {corpo: {content: r}}); b.setAttribute("aria-pressed", "true"); avisar("Anotado. Ele aprende com isso."); } catch (e) { avisar("Não anotei: " + e.message); } }; f.querySelector(".gestos").append(b); }
       falas.append(f);
     }
-    if (s === "roteiro") {
+    if (["roteiro","audio"].includes(s)) {
       const versao = lerSup(l.at(-1), i.number);
-      const aceitar = el("button", {type:"button",class:"largo cheio"}, "Pode produzir");
-      aceitar.onclick = async () => {
-        aceitar.disabled = true;
-        try { await hub("/issues/" + i.number + "/comments", {corpo:{body:"Pode produzir\n\n<!-- sup-base:" + versao.fonte + " -->"}}); pTarefas(); }
-        catch (e) { aceitar.disabled = false; avisar(e.message); }
-      };
-      if (versao?.fase === "roteiro") m.append(aceitar);
+      const ordem = (texto, classe) => { const b = el("button", {type:"button",class:"largo " + classe}, texto); b.onclick = async () => {
+        b.disabled = true;
+        try { await hub("/issues/" + i.number + "/comments", {corpo:{body:texto + "\n\n<!-- sup-base:" + versao.fonte + " -->"}}); pTarefas(); }
+        catch (e) { b.disabled = false; avisar(e.message); }
+      }; return b; };
+      if (versao?.fase === "roteiro") m.append(ordem("Fazer o áudio", "cheio"), ordem("Pode produzir", "contorno"));
+      if (versao?.fase === "audio") m.append(ordem("Pode produzir", "cheio"));
     }
-    if (!["feita","roteiro","previa","erro"].includes(s)) return; const mais = el("textarea", {class: "campo", id: "mudar", rows: 2, placeholder: "Pedir uma mudança", "aria-label": "Pedir uma mudança"});
+    if (!["feita","roteiro","audio","previa","erro"].includes(s)) return; const mais = el("textarea", {class: "campo", id: "mudar", rows: 2, placeholder: "Pedir uma mudança", "aria-label": "Pedir uma mudança"});
     const vai = el("button", {type: "button", class: "largo cheio", onclick: async () => { const t = limpar(mais.value.trim()); if (!t) return mais.focus(); vai.disabled = true; try { await hub(`/issues/${i.number}/comments`, {corpo: {body: t}}); avisar("Pedido enviado"); pTarefas(); } catch (e) { vai.disabled = false; avisar("Não enviei: " + e.message); } }}, "Enviar"); m.append(mais, vai);
   });
 }
