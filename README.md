@@ -1,3 +1,3 @@
-# Odin
+# Site do Odin desligado
 
-A página do Odin. O cérebro e a memória ficam em outro lugar, privado.
+O Odin agora funciona só dentro do app do Claude.
