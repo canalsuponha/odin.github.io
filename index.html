@@ -175,6 +175,8 @@ label.nome{display:block;font-size:14px;font-weight:600;margin:16px 0 6px}label.
 .escolhas{grid-column:2;display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.escolhas button{min-height:44px;padding:8px 16px;border-radius:22px;background:var(--bolha);border:1px solid var(--borda);color:var(--rosto);font-size:15px;font-weight:600;text-align:left}.escolhas button:active{transform:scale(.97)}.escolhas button:disabled{opacity:.45}
 .enviada{display:block;text-align:right;font-size:12px;color:var(--suave);margin:-14px 2px 20px}
 .esperando.papo{margin:0 0 20px}
+.jogo{margin-top:12px}.jogo canvas{display:block;width:100%;height:150px;border-radius:12px;background:var(--fundo);border:1px solid var(--linha);touch-action:none;cursor:pointer;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+.jogo div{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--suave);font-variant-numeric:tabular-nums}.jogo button{min-height:44px;padding:0 4px;color:var(--marca);font-weight:600}
 </style>
 </head>
 <body class="casa">
@@ -560,6 +562,11 @@ async function lerCerebro() {
   cerebro = {fatos: vivos(mem, "fato", "esquecer").map(f => ({id: f.id, texto: f.texto, em: f.em})), objetivos: vivos(obj, "novo", "tirar").map(o => o.texto), iniciativas: ini.filter(e => e.op === "feita").slice(-3).map(e => e.tarefa.slice(0, 200))};
   guardar("cerebro", cerebro);
 }
+/* manda a saudação já respondida, só para o Claude acordar. Agradecimento não acorda ninguém */
+function aquecer(c, texto, oi) {
+  if (!cfg.hub || (!c.papo && c.msgs.length > 1) || /^(?:Tamo|Às ordens\.|Sempre)/.test(oi)) return; const corpoMsg = `${texto}\n\n<!-- ja-respondida: ${oi} -->`;
+  c.acordando = (c.papo ? hub(`/issues/${c.papo}/comments`, {corpo: {body: corpoMsg}}) : hub("/issues", {corpo: {title: "Odin: conversa · " + titular(texto), body: "<!-- papo -->\n" + corpoMsg}}).then(i => { c.papo = i.number; salvar(); })).catch(() => {});
+}
 const DO_CLAUDE = "<!-- claude -->";
 /* a sala: o que ele falou comigo no site, no GitHub, no Claude e no ChatGPT, tudo em uma conversa privada */
 let sala = [], salaNumero = pegar("sala", null);
@@ -774,8 +781,8 @@ const passouDe = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return s 
 function cartaoEspera(p) {
   const etapa = {audio: 1, video: 2, produzir: 2}[p.acao] ?? 0, quem = p.destino, fazendo = ["escrevendo o roteiro", "gravando o áudio", "fazendo o vídeo"][etapa];
   const dica = p.acao === "cancelar" ? "Pedi para parar." : p.chamar ? "Diga ao Claude: pega as ordens do Odin." : etapa === 0 && quem !== "ChatGPT" ? "Costuma levar 1 minuto. Pode sair daqui, o pedido continua." : etapa === 2 ? "Vídeo demora mais. Pode sair daqui, o pedido continua." : "Pode sair daqui, o pedido continua.";
-  return el("div", {class: "esperando " + (CLASSE[quem] || ""), "data-espera": p.n, role: "status"}, el("div", {class: "alto"}, el("span", {}, p.acao === "cancelar" ? "Cancelando" : quem ? `${quem} está ${fazendo}` : "Chamando quem vai fazer"), el("span", {class: "desde", "data-desde": p.desde || p.em, "aria-hidden": "true"}, passouDe(Date.now() - (p.desde || p.em)))),
-    el("div", {class: "barra"}, el("i")), el("ol", {class: "etapas"}, ...["Roteiro", "Áudio", "Vídeo"].map((n, i) => el("li", {class: i < etapa && (i ? p.som : p.acao !== "video") ? "foi" : i === etapa ? "agora" : ""}, n))), el("p", {class: "ajuda"}, dica));
+  const cartao = el("div", {class: "esperando " + (CLASSE[quem] || ""), "data-espera": p.n, role: "status"}, el("div", {class: "alto"}, el("span", {}, p.acao === "cancelar" ? "Cancelando" : quem ? `${quem} está ${fazendo}` : "Chamando quem vai fazer"), el("span", {class: "desde", "data-desde": p.desde || p.em, "aria-hidden": "true"}, passouDe(Date.now() - (p.desde || p.em)))),
+    el("div", {class: "barra"}, el("i")), el("ol", {class: "etapas"}, ...["Roteiro", "Áudio", "Vídeo"].map((n, i) => el("li", {class: i < etapa && (i ? p.som : p.acao !== "video") ? "foi" : i === etapa ? "agora" : ""}, n))), el("p", {class: "ajuda"}, dica)); return Jogo.por(cartao, "p" + p.n + p.desde);
 }
 function repintarEspera(p) { document.querySelector(`#conversa .esperando[data-espera="${p.n}"]`)?.replaceWith(cartaoEspera(p)); }
 setInterval(() => { if (!document.hidden) for (const x of document.querySelectorAll(".desde")) x.textContent = passouDe(Date.now() - x.dataset.desde); }, 1000);
@@ -808,6 +815,43 @@ function telaVideo(alvo, base, texto = "") {
     };
   }).catch(e => caixa.replaceChildren(el("p", {class: "ajuda"}, "Vídeo indisponível: " + e.message + "."), el("div", {class: "mais"}, linkOriginal(reserva))));
 }
+/* ================= joguinho da espera =================
+   Um só para a página toda: o cartão é refeito quando a etapa muda, e a partida continua. Só roda depois do toque. */
+const Jogo = (() => {
+  const A = 150, tela = el("canvas", {tabindex: 0, role: "img", "aria-label": "Joguinho para passar o tempo"}), placar = el("span"), trocar = el("button", {type: "button"}, "Trocar jogo"), caixa = el("div", {class: "jogo"}, tela, el("div", {}, placar, trocar)), x = tela.getContext("2d");
+  const NOMES_J = {pulo: "Pulo: toque para pular", cobra: "Cobrinha: deslize para virar", voo: "Voo: toque para subir"}, TIPOS = Object.keys(NOMES_J), sorte = (a, b) => a + Math.random() * (b - a);
+  let tipo = TIPOS[Math.floor(Math.random() * 3)], chave = null, L = 320, cor = "#D7BAFF", j = null, vivo = false, fim = false, antes = 0, laco = 0, toque = null;
+  const melhor = () => pegar("recorde." + tipo, 0), mostra = () => placar.textContent = j ? `${Math.floor(j.pontos)} pontos, recorde ${melhor()}` : melhor() ? "Recorde " + melhor() : "";
+  function rosto(cx, cy, r, tonto) { x.fillStyle = cor; x.beginPath(); x.roundRect(cx - r, cy - r, r * 2, r * 2, r * .55); x.fill(); x.strokeStyle = "#08080D"; x.lineWidth = r * .24; x.lineCap = "round"; x.beginPath(); for (const s of [-1, 1]) tonto ? (x.moveTo(cx + s * r * .38 - r * .14, cy - r * .3), x.lineTo(cx + s * r * .38 + r * .14, cy)) : (x.moveTo(cx + s * r * .38, cy - r * .38), x.lineTo(cx + s * r * .38, cy)); x.stroke(); x.lineWidth = r * .16; x.beginPath(); x.arc(cx, cy + (tonto ? r * .68 : r * .18), r * .34, tonto ? Math.PI * 1.2 : Math.PI * .2, tonto ? Math.PI * 1.8 : Math.PI * .8); x.stroke(); }
+  const JOGOS = {
+    pulo: {novo: () => ({pontos: 0, y: 0, vy: 0, pedras: [], prox: .9, chao: 0}),
+      anda(d) { const v = 165 + Math.min(150, j.pontos * 2.2); j.pontos += d * 8; j.chao += v * d; if (j.y > 0 || j.vy > 0) { j.y += j.vy * d; j.vy -= 1150 * d; if (j.y <= 0) j.y = j.vy = 0; } if ((j.prox -= d) < 0) { j.pedras.push({x: L + 20, w: sorte(10, 22), h: sorte(16, 34)}); j.prox = sorte(.95, 1.9) * 200 / v + .35; } for (const p of j.pedras) p.x -= v * d; j.pedras = j.pedras.filter(p => p.x > -40); return j.pedras.some(p => p.x < 56 && p.x + p.w > 36 && j.y < p.h - 3); },
+      bate() { if (j.y === 0) j.vy = 400; },
+      pinta() { x.strokeStyle = cor; x.globalAlpha = .45; x.lineWidth = 2; x.setLineDash([22, 9]); x.lineDashOffset = j.chao % 31; x.beginPath(); x.moveTo(0, A - 18); x.lineTo(L, A - 18); x.stroke(); x.setLineDash([]); x.globalAlpha = .75; x.fillStyle = cor; for (const p of j.pedras) { x.beginPath(); x.roundRect(p.x, A - 19 - p.h, p.w, p.h, 4); x.fill(); } x.globalAlpha = 1; rosto(46, A - 32 - j.y, 13, fim); }},
+    voo: {novo: () => ({pontos: 0, y: A / 2, vy: -120, canos: [], prox: .6}),
+      anda(d) { const v = 105 + Math.min(70, j.pontos * 3); j.vy += 620 * d; j.y += j.vy * d; if ((j.prox -= d) < 0) { j.canos.push({x: L + 10, v: sorte(44, A - 44)}); j.prox = 165 / v; } for (const c of j.canos) { c.x -= v * d; if (!c.foi && c.x < 30) { c.foi = true; j.pontos++; } } j.canos = j.canos.filter(c => c.x > -30); return j.y < 8 || j.y > A - 8 || j.canos.some(c => c.x < 61 && c.x + 24 > 40 && Math.abs(j.y - c.v) > 26); },
+      bate() { j.vy = -205; },
+      pinta() { x.fillStyle = cor; x.globalAlpha = .55; for (const c of j.canos) { x.beginPath(); x.roundRect(c.x, -8, 24, c.v - 28, 6); x.roundRect(c.x, c.v + 36, 24, A, 6); x.fill(); } x.globalAlpha = 1; rosto(50, j.y, 11, fim); }},
+    cobra: {novo: () => { const c = Math.floor(L / 15); const n = {pontos: 0, c, l: 10, corpo: [[4, 5], [3, 5], [2, 5]], d: [1, 0], fila: [], t: 0}; n.fruta = [c - 5, 5]; return n; },
+      anda(d) { j.t += d; if (j.t < Math.max(.085, .165 - j.pontos * .004)) return false; j.t = 0; const n = j.fila.shift(); if (n && (n[0] !== -j.d[0] || n[1] !== -j.d[1])) j.d = n; const h = [(j.corpo[0][0] + j.d[0] + j.c) % j.c, (j.corpo[0][1] + j.d[1] + j.l) % j.l], comeu = h[0] === j.fruta[0] && h[1] === j.fruta[1]; if (!comeu) j.corpo.pop(); if (j.corpo.some(p => p[0] === h[0] && p[1] === h[1])) { return true; } j.corpo.unshift(h); if (comeu) { j.pontos++; do j.fruta = [Math.floor(Math.random() * j.c), Math.floor(Math.random() * j.l)]; while (j.corpo.some(p => p[0] === j.fruta[0] && p[1] === j.fruta[1])); } return false; },
+      bate() {}, vira(d) { if (j.fila.length < 2) j.fila.push(d); },
+      pinta() { const u = L / j.c; x.fillStyle = cor; j.corpo.forEach((p, i) => { if (!i) return; x.globalAlpha = Math.max(.35, .9 - i * .03); x.beginPath(); x.roundRect(p[0] * u + 1, p[1] * 15 + 1, u - 2, 13, 4); x.fill(); }); x.globalAlpha = 1; x.fillStyle = "#F3F1F8"; x.beginPath(); x.arc(j.fruta[0] * u + u / 2, j.fruta[1] * 15 + 7.5, 4.5, 0, 7); x.fill(); rosto(j.corpo[0][0] * u + u / 2, j.corpo[0][1] * 15 + 7.5, 8, fim); }}};
+  function desenhar1() {
+    const r = Math.min(3, devicePixelRatio || 1); if (tela.width !== Math.round(L * r) || tela.height !== A * r) { tela.width = Math.round(L * r); tela.height = A * r; } x.setTransform(r, 0, 0, r, 0, 0); x.clearRect(0, 0, L, A); if (j) JOGOS[tipo].pinta();
+    if (!vivo) { if (j) { x.fillStyle = "#08080DB8"; x.fillRect(0, 0, L, A); } else rosto(L / 2, 46, 17); x.textAlign = "center"; x.fillStyle = "#F3F1F8"; x.font = "600 15px Inter,system-ui,sans-serif"; x.fillText(fim ? "Bateu! Toque para jogar de novo" : j ? "Pausado. Toque para continuar" : "Toque para jogar enquanto espera", L / 2, fim || j ? 72 : 92); x.fillStyle = "#A6A3B5"; x.font = "400 13px Inter,system-ui,sans-serif"; x.fillText(NOMES_J[tipo], L / 2, fim || j ? 94 : 114); }
+  }
+  function rodar(agora) { laco = 0; if (!vivo) return; if (!tela.isConnected || document.hidden) { vivo = false; return desenhar1(); } const d = Math.min(.034, (agora - antes) / 1000 || 0); antes = agora; if (JOGOS[tipo].anda(d)) { vivo = false; fim = true; if (Math.floor(j.pontos) > melhor()) guardar("recorde." + tipo, Math.floor(j.pontos)); } mostra(); desenhar1(); if (vivo) laco = requestAnimationFrame(rodar); }
+  function tocar() { if (vivo) return JOGOS[tipo].bate(); if (!j || fim) j = JOGOS[tipo].novo(); fim = false; vivo = true; antes = performance.now(); cancelAnimationFrame(laco); laco = requestAnimationFrame(rodar); }
+  function zerar(novo) { tipo = novo; j = null; vivo = fim = false; mostra(); desenhar1(); }
+  tela.onpointerdown = e => { e.preventDefault(); toque = [e.clientX, e.clientY]; tocar(); try { tela.setPointerCapture(e.pointerId); } catch {} };
+  tela.onpointermove = e => { if (!toque || !vivo || tipo !== "cobra") return; const a = e.clientX - toque[0], b = e.clientY - toque[1]; if (Math.max(Math.abs(a), Math.abs(b)) < 16) return; JOGOS.cobra.vira(Math.abs(a) > Math.abs(b) ? [Math.sign(a), 0] : [0, Math.sign(b)]); toque = [e.clientX, e.clientY]; };
+  tela.onpointerup = tela.onpointercancel = () => toque = null;
+  tela.onkeydown = e => { const s = {ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0]}[e.key]; if (!s && e.key !== " " && e.key !== "Enter") return; e.preventDefault(); if (vivo && s && tipo === "cobra") JOGOS.cobra.vira(s); else tocar(); };
+  trocar.onclick = () => zerar(TIPOS[(TIPOS.indexOf(tipo) + 1) % 3]);
+  return {por(cartao, quem) {                        // quem: cada espera nova sorteia outro jogo
+    if (quem !== chave) { chave = quem; tipo = TIPOS.filter(n => n !== tipo)[Math.floor(Math.random() * 2)]; j = null; vivo = fim = false; }
+    cartao.append(caixa); requestAnimationFrame(() => { if (!caixa.isConnected) return; L = tela.clientWidth || L; cor = getComputedStyle(cartao).getPropertyValue("--marca").trim() || cor; mostra(); if (!vivo) desenhar1(); }); return cartao; }};
+})();
 /* ================= conversa com o Claude =================
    Cada conversa é uma tarefa privada. A primeira mensagem acorda o Claude; enquanto ele está acordado, responde direto.
    Nada aqui finge: "enviada", "leu" e "respondeu" só aparecem quando o GitHub confirma. */
@@ -817,15 +861,23 @@ const FASES = {enviando: ["Enviando", "Ainda não saiu do seu celular."], chaman
 function pintarPapo(c) {
   document.querySelector("#conversa .papo")?.remove(); const e = c?.espera, aqui = c && c === conversa(); if (aqui || !c) marcarPapo(!!e && !e.erro); if (!e || !aqui) return;
   if (e.erro) { $("conversa").append(el("div", {class: "falha papo", role: "alert"}, el("p", {}, e.erro), el("div", {style: "display:flex;gap:20px;flex-wrap:wrap"}, el("button", {type: "button", onclick: () => insistir(c)}, "Tentar de novo"), el("button", {type: "button", onclick: () => soDessaVez(c)}, "Usar IA grátis só nesta")))); return; }
-  const [t, d] = FASES[e.fase]; $("conversa").append(el("div", {class: "esperando de-claude papo", role: "status"}, el("div", {class: "alto"}, el("span", {}, t), el("span", {class: "desde", "data-desde": e.desde, "aria-hidden": "true"}, passouDe(Date.now() - e.desde))), el("div", {class: "barra"}, el("i")), el("p", {class: "ajuda", style: "margin:0"}, d)));
+  const [t, d] = FASES[e.fase]; $("conversa").append(Jogo.por(el("div", {class: "esperando de-claude papo", role: "status"}, el("div", {class: "alto"}, el("span", {}, t), el("span", {class: "desde", "data-desde": e.desde, "aria-hidden": "true"}, passouDe(Date.now() - e.desde))), el("div", {class: "barra"}, el("i")), el("p", {class: "ajuda", style: "margin:0"}, d)), "c" + c.id + e.texto + c.msgs.length));
 }
 let pensandoPapo = false; function marcarPapo(on) { if (on === pensandoPapo) return; pensandoPapo = on; marcar("think", on, on ? "Claude está pensando" : undefined); }
 function agendarPapo(ms = 3000) { clearTimeout(timerPapo); if (comClaude() || conversas.some(c => c.espera && !c.espera.erro)) if (!document.hidden && conversas.some(c => c.espera && !c.espera.erro)) timerPapo = setTimeout(olharPapo, ms); }
 function falhou(c, texto) { c.espera.erro = texto; salvar(); pintarPapo(c); vozes.get(c)?.(null); vozes.delete(c); }
+/* saudação pura: resposta pronta na hora, sem IA. Ela também acorda o Claude para a próxima mensagem já ser rápida */
+function oiDeVolta(t) {
+  const x = normalSup(t).replace(/(.)\1{2,}/g, "$1"), h = new Date().getHours(), um = l => l[Math.floor(Math.random() * l.length)];
+  if (/^(?:(?:oi+|ola|opa|eai|e ai|iai|fala|salve|hey|ei|bom dia|boa tarde|boa noite)[ ,]*)+(?:odin|claude|mano|cara|irmao|senhor)?$/.test(x)) return um([(h < 5 ? "Ainda acordado, Carloos?" : h < 12 ? "Bom dia, Carloos." : h < 18 ? "Boa tarde, Carloos." : "Boa noite, Carloos.") + " Pode mandar.", "Fala, Carloos. O que vai ser?", "Às ordens, Carloos."]);
+  if (/^(?:valeu|vlw|obrigado|brigado|tmj|show|boa|top|blz|beleza|ok|fechou)(?: (?:odin|claude|mano|cara|irmao))?$/.test(x)) return um(["Tamo junto.", "Às ordens.", "Sempre, Carloos."]);
+  return "";
+}
 async function enviarPapo(c, texto, pesquisar) {
   if (!cfg.hub) throw new Error("para o Claude responder, ligue o cérebro no GitHub em Ajustes, Chaves");
   if (texto.includes("<!--")) throw new Error("a mensagem tem uma marca interna");
   const e = c.espera = {fase: "enviando", desde: Date.now(), texto, pesquisar}; salvar(); pintarPapo(c); descer(true);
+  if (c.acordando?.then) await c.acordando; delete c.acordando;
   const corpoMsg = texto + (pesquisar ? "\n\n<!-- pesquisar -->" : "");
   try {
     if (c.papo) e.id = (await hub(`/issues/${c.papo}/comments`, {corpo: {body: corpoMsg}})).id;
@@ -857,7 +909,7 @@ async function olharPapo() {
       const ruim = l.find(x => x.id > (c.papoVisto || 0) && (e.primeira || x.id > e.id) && x.user?.type === "Bot" && x.body?.includes("papo-erro")); if (ruim) { c.papoVisto = ruim.id; falhou(c, "Não consegui acordar o Claude. Pode ser o limite do seu plano ou a chave da tarefa."); continue; }
       const passou = Date.now() - e.desde, olhos = e.primeira ? i.reactions?.eyes : l.find(x => x.id === e.id)?.reactions?.eyes;
       if (olhos && e.fase !== "leu") { e.fase = "leu"; salvar(); pintarPapo(c); }
-      if (!olhos && !e.chamou && passou > 25000 && i.labels?.some(x => x.name === "claude-acordado")) { e.chamou = true; salvar(); await acordarClaude(c); }   // a etiqueta ficou, mas ele dormiu
+      if (!olhos && !e.chamou && passou > 20000 && i.labels?.some(x => x.name === "claude-acordado")) { e.chamou = true; salvar(); await acordarClaude(c); }   // a etiqueta ficou, mas ele dormiu
       else if (passou > (olhos ? 420000 : 180000)) falhou(c, olhos ? "O Claude leu, mas não respondeu em 7 minutos." : "Sua mensagem foi enviada, mas o Claude não acordou em 3 minutos.");
     }
   } catch (x) { if (!navigator.onLine) avisar("Sem internet. Continuo quando voltar."); }
@@ -1031,7 +1083,11 @@ async function mandar(bruto, porVoz = false, escolhido = null) {
     if (sup) minha.pedidoSup = true;
     if (!sup && comClaude()) {
       const lembrar = /^\/(?:lembrar|esquecer)\s+\S/.test(texto); if (lembrar) { if (!cfg.hub) throw new Error("a memória depende do GitHub, em Ajustes"); await ordenar(texto); resposta = {de: "odin", texto: "Pedido de memória enviado. Aparece em Memória em 1 minuto."}; }
-      else { f.remove(); await enviarPapo(c, texto, pesquisar); }
+      else {
+        const oi = !pesquisar && !c.espera && oiDeVolta(texto);
+        if (oi && !(c.msgs.at(-2)?.texto && BOTOES.test(c.msgs.at(-2).texto))) { resposta = {de: "odin", texto: oi, pronta: true}; aquecer(c, texto, oi); }
+        else { f.remove(); await enviarPapo(c, texto, pesquisar); }
+      }
     } else {
     const r = sup || await responder(msgs, {pesquisar, aoVivo, sinal: parar.signal}); if (parar.signal.aborted && !sup) throw 0;
     if (r.ia) guardar("ultimaIA", r.ia); const lido = tirarHumor(r.texto); if (!lido.texto.trim()) throw new Error("a resposta veio vazia"); sentir(sentiu || lido.humor || palpite(lido.texto)); resposta = {de: "odin", ...(sup || {}), texto: lido.texto.trim(), ...(r.fontes?.length ? {fontes: r.fontes} : {})};
@@ -1043,7 +1099,7 @@ async function mandar(bruto, porVoz = false, escolhido = null) {
   cancelAnimationFrame(pintar); marcar("think", false); marcar("search", false); ocupado = null; botaoEnviar();
   if (resposta) { c.msgs.push(resposta); c.em = Date.now(); const perto = pertoDoFim(); terminar(f, resposta); if (atual === c.id) descer(perto); if (cfg.voz && !porVoz && !parar.signal.aborted) Som.falar(resposta.texto, null); }
   if (!c.msgs.length) { conversas = conversas.filter(x => x !== c); if (atual === c.id) atual = null; if (!document.querySelector(".falha")) { const t = $("texto").value; salvar(); abrirConversa(); $("texto").value = t; crescer(); } }
-  salvar(); if (resposta && cfg.hub && !resposta.tarefa && !resposta.informeSup) anotarNaSala(texto, resposta.texto).catch(e => avisar("Não anotei na sala: " + e.message));
+  salvar(); if (resposta && !resposta.pronta && cfg.hub && !resposta.tarefa && !resposta.informeSup) anotarNaSala(texto, resposta.texto).catch(e => avisar("Não anotei na sala: " + e.message));
   if (!resposta && c.espera && !c.espera.erro) { pensandoPapo = false; pintarPapo(c); return porVoz ? new Promise(ok => vozes.set(c, ok)) : null; } return resposta?.texto ? semBotoes(resposta.texto) : null;
 }
 function botaoEnviar() { const b = $("enviar"); b.setAttribute("aria-label", ocupado ? "Parar" : "Enviar"); b.replaceChildren(icone(ocupado ? "parar" : "subir")); }
